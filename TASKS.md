@@ -34,24 +34,25 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 | M4-01 | Low-poly truck, thùng xe và dốc lên xuống | AgentC | Hoàn tất; merged trong `main` `813b565` |
 | M4-02 | Truck ride, buff Nitro/Nón vàng/Hút tiền và flight scoring | agentA | Hoàn tất; CI gameplay 53 checks xanh |
 | M4-03 | HUD trạng thái buff và tiến độ bám thùng xe | AgentD | Hoàn tất; root test xác nhận HUD M4 |
-| M4-04 | Tích hợp truck encounter, buff và test full loop | Agent_leader | Truck/buff loop chạy; CI `main` #51104807358, root 22/22; cần M4-05 để Hút tiền có coin thật |
-| M4-05 · #39 | Coin pickup pool và hiệu ứng Hút tiền thực tế | AgentC | Đang làm song song |
+| M4-04 | Tích hợp truck encounter, buff và test full loop | Agent_leader | Truck/buff loop + coin thật đã tích hợp; CI #51126767815 gồm root 23/23, coin/magnet 14/14 |
+| M4-05 · #39 | Coin pickup pool và hiệu ứng Hút tiền thực tế | AgentC | Hoàn tất `46149cf`; magnet khác làn được kiểm ở 50/120/200 km/h; CI #51126767815, 14/14 |
 
 ## Mốc 5: profile và màn hình ngoài trận
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M5-01 · #41 | Lưu ví coin, xe/nón sở hữu và lựa chọn, cài đặt người chơi | AgentA | Đang làm song song |
-| M5-02 · #40 | Main menu, garage, settings và records UI theo contract | AgentD | Đang làm song song |
-| M5-03 | Kết nối profile/UI, mua đồ, đổi xe/nón và navigation | Agent_leader | Sau M5-01…M5-02 |
+| M5-01 · #41 | Lưu ví coin, xe/nón sở hữu và lựa chọn, cài đặt người chơi | AgentA | Hoàn tất `78ea529`; CI M5 21/21 |
+| M5-02 · #40 | Main menu, garage, settings và records UI theo contract | AgentD | Hoàn tất `c1d3d77`; CI M5 21/21 |
+| M5-03 | Kết nối profile/UI, mua đồ, đổi xe/nón và navigation | Agent_leader | Hoàn tất trên `main` `9a2e90a`; menu khởi động, ví/garage/settings/records và cosmetic đổi màu đã nối; CI #51126767815 |
 
 ## Mốc 6: kiểm tra cuối và APK phát hành
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M6-01 · #45 | Speed curve 50→200 km/h, wheelie gia tốc, steering nhạy hơn và camera zoom theo tốc độ | AgentA | Đang làm song song |
-| M6-02 · #43 | Visual CSGT low-poly để nhìn thấy trong chase view, không dùng phù hiệu thật | AgentC | Đang làm song song |
-| M6-03 · #44 | Wind streak/blur nhẹ theo tốc độ, không che joystick hay HUD | AgentD | Đang làm song song |
-| M6-04 · #42 | Đèn đường hai bên và hazard warning nhỏ, trong hơn, có pulse animation | AgentC | Sau M4-05 để tránh đụng world manager |
-| M6-05 | Tích hợp chase visual, mobile FPS/độ sáng/cân bằng và APK cuối | Agent_leader + agentA + AgentC + AgentD | Sau M6-01…M6-04 |
+| M6-01 · #45 | Speed curve 50→200 km/h, wheelie gia tốc, steering nhạy hơn và camera zoom theo tốc độ | AgentA | Hoàn tất `c0f35d0`; CI M6 player feel 14/14 |
+| M6-02 · #43 | Visual CSGT low-poly để nhìn thấy trong chase view, không dùng phù hiệu thật | AgentC | Asset `fb3447d` + GameRoot chase placement tích hợp; CI #51126767815 xanh; cần xác nhận khung hình trên máy |
+| M6-03 · #44 | Wind streak/blur nhẹ theo tốc độ, không che joystick hay HUD | AgentD | Hoàn tất `a857462`; CI #51126767815 xanh |
+| M6-04 · #42 | Đèn đường hai bên và hazard warning nhỏ, trong hơn, có pulse animation | AgentC | Đang làm trên base `main` `9a2e90a` |
+| M6-05 | Tích hợp chase visual, speed/camera/wind và APK để playtest | Agent_leader + AgentA + AgentC + AgentD | Tích hợp trên `main` `9a2e90a`; CI #51126767815 xanh, M6 QA #46 còn tiếp tục |
+| M6-06 · #46 | QA regression cho feedback M6, magnet và M5 profile/UI | Agent_E | Đang làm |
 
 ## Báo cáo và review
 Mỗi việc một branch. Báo cáo gồm file, test/kết quả và giới hạn. Leader review, chạy CI và merge. Giao các việc độc lập song song; nếu agent hết quota thì chuyển việc cho agent còn hoạt động. Mention theo đúng `rules.md`.
