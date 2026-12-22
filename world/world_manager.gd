@@ -282,9 +282,11 @@ func _return_to_pool(entry: Dictionary) -> void:
 	var warn_strip: MeshInstance3D = entry.get("warn_strip") as MeshInstance3D
 	if warn_strip != null:
 		warn_strip.visible = false
+		warn_strip.scale = Vector3.ONE
 	var warn_beacon: MeshInstance3D = entry.get("warn_beacon") as MeshInstance3D
 	if warn_beacon != null:
 		warn_beacon.visible = false
+		warn_beacon.scale = Vector3.ONE
 	entry["warned"] = false
 	entry["resolved"] = false
 	entry["dog_dodging"] = false
@@ -312,7 +314,6 @@ func _advance_hazards(delta: float, distance: float) -> void:
 		_spawn_hazard_row(HAZARD_SPAWN_Z)
 		_next_row_spacing_m = _compute_next_row_spacing()
 
-	var pulse_on := fmod(_warning_pulse_time * 6.0, 1.0) < 0.55
 	var index := _active_hazards.size() - 1
 	while index >= 0:
 		var entry: Dictionary = _active_hazards[index]
@@ -323,16 +324,26 @@ func _advance_hazards(delta: float, distance: float) -> void:
 		if node != null:
 			node.position.z = new_z
 
-		# Keep a bright emissive warning visible for at least WARNING_DISTANCE_M.
+		# Compact semi-transparent warning with smooth pulse animation (>= 1.15 s at 200 km/h).
 		var in_warning_zone := new_z >= -WARNING_DISTANCE_M and new_z < 2.0
 		if in_warning_zone:
 			entry["warned"] = true
 		var warn_strip: MeshInstance3D = entry.get("warn_strip") as MeshInstance3D
 		var warn_beacon: MeshInstance3D = entry.get("warn_beacon") as MeshInstance3D
+		var pulse_wave: float = 0.5 + 0.5 * sin(_warning_pulse_time * 7.5 + float(entry["row_id"]) * 0.9)
 		if warn_strip != null:
-			warn_strip.visible = in_warning_zone and pulse_on
+			warn_strip.visible = in_warning_zone
+			if in_warning_zone:
+				var strip_sx: float = lerpf(0.88, 1.08, pulse_wave)
+				var strip_sz: float = lerpf(0.9, 1.12, pulse_wave)
+				warn_strip.scale = Vector3(strip_sx, 1.0, strip_sz)
 		if warn_beacon != null:
 			warn_beacon.visible = in_warning_zone
+			if in_warning_zone:
+				var base_y: float = 2.25 if int(entry["severity"]) >= HazardVisuals.SEVERITY_HEAVY else 1.18
+				warn_beacon.position.y = base_y + sin(_warning_pulse_time * 6.0 + float(entry["lane"])) * 0.11
+				var b_scale: float = lerpf(0.88, 1.18, pulse_wave)
+				warn_beacon.scale = Vector3(b_scale, b_scale, b_scale)
 
 		# Dog comic dodge jump when hit so only the player crashes.
 		if bool(entry["dog_dodging"]):
@@ -622,15 +633,33 @@ func _advance_coins(delta: float, distance: float) -> void:
 
 
 func _build_materials() -> void:
+	var lamp_cone := StandardMaterial3D.new()
+	lamp_cone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lamp_cone.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lamp_cone.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lamp_cone.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	lamp_cone.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp_cone.albedo_color = Color(1.0, 0.8, 0.36, 0.085)
+
+	var lamp_pool := StandardMaterial3D.new()
+	lamp_pool.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lamp_pool.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lamp_pool.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lamp_pool.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	lamp_pool.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp_pool.albedo_color = Color(1.0, 0.82, 0.4, 0.13)
+
 	_materials = {
-		"asphalt": _material(Color(0.055, 0.067, 0.09), 0.92),
-		"shoulder": _material(Color(0.10, 0.13, 0.16), 0.9),
-		"paint": _material(Color(0.72, 0.78, 0.84), 0.65, 0.7),
-		"edge": _material(Color(0.15, 0.72, 0.86), 0.55, 1.1),
-		"ground": _material(Color(0.012, 0.025, 0.038), 1.0),
-		"trunk": _material(Color(0.16, 0.105, 0.075), 1.0),
-		"foliage": _material(Color(0.025, 0.13, 0.12), 1.0),
-		"lamp": _material(Color(0.25, 0.65, 0.82), 0.35, 2.0),
+		"asphalt": _material(Color(0.105, 0.125, 0.175), 0.88),
+		"shoulder": _material(Color(0.155, 0.18, 0.23), 0.88),
+		"paint": _material(Color(0.86, 0.9, 0.96), 0.6, 1.0),
+		"edge": _material(Color(0.96, 0.74, 0.28), 0.5, 1.35),
+		"ground": _material(Color(0.032, 0.048, 0.072), 1.0),
+		"trunk": _material(Color(0.22, 0.15, 0.11), 0.95),
+		"foliage": _material(Color(0.08, 0.28, 0.23), 0.9),
+		"lamp": _material(Color(1.0, 0.84, 0.45), 0.25, 3.2),
+		"lamp_cone": lamp_cone,
+		"lamp_pool": lamp_pool,
 	}
 
 
@@ -674,16 +703,41 @@ func _add_scenery(segment: Node3D, segment_index: int) -> void:
 			segment.add_child(tree)
 			_add_box(tree, "Trunk", Vector3(0.28, 2.2, 0.28), Vector3(0, 1.1, 0), _materials["trunk"])
 			_add_box(tree, "Canopy", Vector3(1.8, 2.1, 1.8), Vector3(0, 2.75, 0), _materials["foliage"])
-		# Street lamps make the road readable without adding collision or gameplay.
-		for lamp_index in range(2):
-			var lamp_z := -8.0 - float(lamp_index) * 24.0
+		# Brighter warm emissive/additive street lamps on both sides (zero Light3D).
+		for lamp_index in range(4):
+			var lamp_z: float = -6.0 - float(lamp_index) * 12.0
 			var post := Node3D.new()
 			post.name = "StreetLamp_%d_%d_%d" % [segment_index, int(side), lamp_index]
-			post.position = Vector3(side * 6.1, 0, lamp_z)
+			post.position = Vector3(side * 6.0, 0, lamp_z)
 			segment.add_child(post)
-			_add_box(post, "Post", Vector3(0.12, 4.0, 0.12), Vector3(0, 2.0, 0), _materials["shoulder"])
-			_add_box(post, "Arm", Vector3(0.9, 0.1, 0.1), Vector3(-side * 0.4, 3.95, 0), _materials["shoulder"])
-			_add_box(post, "Glow", Vector3(0.42, 0.12, 0.32), Vector3(-side * 0.78, 3.88, 0), _materials["lamp"])
+			_add_box(post, "Post", Vector3(0.13, 4.6, 0.13), Vector3(0, 2.3, 0), _materials["shoulder"])
+			_add_box(post, "Arm", Vector3(1.15, 0.1, 0.1), Vector3(-side * 0.52, 4.55, 0), _materials["shoulder"])
+			var glow: MeshInstance3D = _add_box(post, "Glow", Vector3(0.52, 0.12, 0.34), Vector3(-side * 1.02, 4.46, 0), _materials["lamp"])
+			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var cone_mesh := CylinderMesh.new()
+			cone_mesh.top_radius = 0.24
+			cone_mesh.bottom_radius = 2.65
+			cone_mesh.height = 4.45
+			cone_mesh.radial_segments = 10
+			var cone := MeshInstance3D.new()
+			cone.name = "LightCone"
+			cone.mesh = cone_mesh
+			cone.position = Vector3(-side * 1.02, 2.24, 0.0)
+			cone.material_override = _materials["lamp_cone"]
+			cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			post.add_child(cone)
+			var pool_mesh := CylinderMesh.new()
+			pool_mesh.top_radius = 2.75
+			pool_mesh.bottom_radius = 2.75
+			pool_mesh.height = 0.02
+			pool_mesh.radial_segments = 10
+			var pool := MeshInstance3D.new()
+			pool.name = "RoadPool"
+			pool.mesh = pool_mesh
+			pool.position = Vector3(-side * 1.55, 0.015, 0.0)
+			pool.material_override = _materials["lamp_pool"]
+			pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			post.add_child(pool)
 
 
 func _add_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
