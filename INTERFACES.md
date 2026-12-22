@@ -31,6 +31,13 @@
 - `core/game_root.gd` nối `PlayerController.state_changed` tới `WorldManager.set_player_x`, điểm quãng đường, tốc độ HUD; nối va chạm/né sát từ WorldManager tới PursuitController/RunScore; khi `caught` hoặc `hard_crash`, dừng điều khiển và gọi HUD game-over.
 - `ui/main_menu.tscn`: root `MainMenu` (`Control`). Signals: `play_requested`, `garage_requested`, `settings_requested`, `records_requested`.
 
+## Contract Mốc 4 — truck ride và buff
+- `assets/vehicles/truck.tscn`: root `TruckVisual` (`Node3D`), origin tại mặt đường, hướng -Z; truck low-poly có thùng phẳng, dốc sau và marker cho đoạn tiếp cận/thùng/dốc xuống. Không chứa luật gameplay hoặc đèn động.
+- `gameplay/truck_buff_controller.gd`: root `TruckBuffController` (`Node`). API: `reset_run()`, `begin_truck_ride()`, `update_truck_ride(delta: float, aligned: bool)`, `end_truck_ride()`, `tick(delta: float)`, `get_active_buff_id() -> StringName`, `get_buff_remaining_s() -> float`, `is_nitro_active() -> bool`, `is_magnet_active() -> bool`, `try_block_hit() -> bool`. Signals: `ride_progress_changed(progress: float)` chuẩn hóa [0,1], `buff_changed(buff_id: StringName, remaining_s: float)`, `buff_expired(buff_id: StringName)`, `flight_started`, `flight_finished(distance_m: float)`.
+- Bám thùng thẳng 3 giây mới trao một buff ngẫu nhiên và bắt đầu cú bay; lệch lái trước đó kết thúc ride mà không gây game-over. Nitro kéo dài 5 giây và chặn va chạm; Nón vàng chặn đúng một hit; Hút tiền tồn tại 8 giây. Khi buff hết hoặc reset phải phát trạng thái rỗng/0 để HUD xóa indicator.
+- `ui/hud.tscn`: bổ sung `set_buff(buff_id: StringName, remaining_s: float)` và `set_ride_progress(progress: float)`; chỉ vẽ trạng thái, không tự quyết định gameplay.
+- `core/game_root.gd` sở hữu điều phối: bắt đầu ride khi xe vào vùng thùng, cập nhật độ thẳng từ trục lái, giảm tốc tương đối trong lúc ride, gọi buff mỗi frame, áp dụng bảo vệ vào hit/hard crash, cộng flight distance vào RunScore và cập nhật HUD.
+
 ## Mốc 1 acceptance interface
 - `project.godot` points at `res://scenes/main.tscn` and sets `display/window/handheld/orientation=0` (landscape).
 - Main scene loads as a minimal 3D scene on Godot 4.8 stable.

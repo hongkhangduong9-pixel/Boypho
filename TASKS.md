@@ -23,16 +23,19 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 ## Mốc 3: chướng ngại, truy đuổi và kết thúc lượt
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M3-01 · #35 | Chướng ngại 3 làn, cảnh báo, spawn công bằng, né sát nút và tín hiệu va chạm | AgentC | Đang làm song song |
-| M3-02 · #34 | CSGT áp sát theo va chạm/chạy sạch, trạng thái crash, điểm và kết thúc lượt | agentA | Đang làm song song |
-| M3-03 · #33 | HUD tốc độ/điểm/khoảng cách CSGT, game-over, chơi lại và về menu | AgentD | Đang làm song song |
-| M3-04 | Tích hợp API, test full-run và APK debug | Agent_leader + agentA | Sau M3-01…M3-03 |
+| M3-01 · #35 | Chướng ngại 3 làn, cảnh báo, spawn công bằng, né sát nút và pooling | AgentC | Hoàn tất; CI #51097969369 hazard test 17/17 |
+| M3-02 · #34 | CSGT, va chạm, điểm/combo và lưu kỷ lục trên máy | agentA | Hoàn tất; CI #51097969369 gameplay 32/32 |
+| M3-03 · #33 | HUD tốc độ/điểm/khoảng cách CSGT, game-over và chơi lại | AgentD | Hoàn tất; HUD scene load trong CI tích hợp |
+| M3-04 | Tích hợp GameRoot, headless QA và APK debug | Agent_leader | Hoàn tất trên `main` `b8f91b2`; CI #51097969369 xanh, root test 32/32; artifact 17563731591 |
 
 ## Backlog sau Mốc 3
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| 4 | Xe tải buff Nitro/Nón vàng/Hút tiền và tính điểm | AgentC + agentA | Chưa giao |
-| 5 | Menu, gara, cài đặt, lưu kỷ lục, âm thanh và đồ họa hoàn chỉnh | AgentD + AgentC | Chưa giao |
+| M4-01 | Low-poly truck, thùng xe và dốc lên xuống | AgentC | Đang làm song song |
+| M4-02 | Truck ride, buff Nitro/Nón vàng/Hút tiền và flight scoring | agentA | Đang làm song song |
+| M4-03 | HUD trạng thái buff và tiến độ bám thùng xe | AgentD | Đang làm song song |
+| M4-04 | Tích hợp truck encounter, buff và test full loop | Agent_leader | Sau M4-01…M4-03 |
+| 5 | Menu, gara, cài đặt, âm thanh và đồ họa hoàn chỉnh | AgentD + AgentC | Sau M4 |
 | 6 | Kiểm tiêu chí, tối ưu FPS, cân bằng độ khó, APK cuối | Agent_leader + agentA + AgentC + AgentD | Chưa giao |
 
 ## Báo cáo và review
