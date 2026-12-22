@@ -31,10 +31,11 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 ## Backlog sau Mốc 3
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M4-01 | Low-poly truck, thùng xe và dốc lên xuống | AgentC | Đang làm song song |
-| M4-02 | Truck ride, buff Nitro/Nón vàng/Hút tiền và flight scoring | agentA | Đang làm song song |
-| M4-03 | HUD trạng thái buff và tiến độ bám thùng xe | AgentD | Đang làm song song |
-| M4-04 | Tích hợp truck encounter, buff và test full loop | Agent_leader | Sau M4-01…M4-03 |
+| M4-01 | Low-poly truck, thùng xe và dốc lên xuống | AgentC | Hoàn tất; merged trong `main` `813b565` |
+| M4-02 | Truck ride, buff Nitro/Nón vàng/Hút tiền và flight scoring | agentA | Hoàn tất; CI gameplay 53 checks xanh |
+| M4-03 | HUD trạng thái buff và tiến độ bám thùng xe | AgentD | Hoàn tất; root test xác nhận HUD M4 |
+| M4-04 | Tích hợp truck encounter, buff và test full loop | Agent_leader | CI `main` #51104807358 xanh, root 22/22; APK artifact 17566906843 |
+| M4-05 | Coin pickup pool và hiệu ứng Hút tiền thực tế | AgentC | M4 còn mở tới khi coin pickup chạy trong game |
 | 5 | Menu, gara, cài đặt, âm thanh và đồ họa hoàn chỉnh | AgentD + AgentC | Sau M4 |
 | 6 | Kiểm tiêu chí, tối ưu FPS, cân bằng độ khó, APK cuối | Agent_leader + agentA + AgentC + AgentD | Chưa giao |
 

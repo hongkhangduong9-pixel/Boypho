@@ -37,6 +37,7 @@
 - Bám thùng thẳng 3 giây mới trao một buff ngẫu nhiên và bắt đầu cú bay; lệch lái trước đó kết thúc ride mà không gây game-over. Nitro kéo dài 5 giây và chặn va chạm; Nón vàng chặn đúng một hit; Hút tiền tồn tại 8 giây. Khi buff hết hoặc reset phải phát trạng thái rỗng/0 để HUD xóa indicator.
 - `ui/hud.tscn`: bổ sung `set_buff(buff_id: StringName, remaining_s: float)` và `set_ride_progress(progress: float)`; chỉ vẽ trạng thái, không tự quyết định gameplay.
 - `core/game_root.gd` sở hữu điều phối: bắt đầu ride khi xe vào vùng thùng, cập nhật độ thẳng từ trục lái, giảm tốc tương đối trong lúc ride, gọi buff mỗi frame, áp dụng bảo vệ vào hit/hard crash, cộng flight distance vào RunScore và cập nhật HUD.
+- `world/world_manager.tscn`: bổ sung `enable_coins(enabled: bool)` và `set_magnet_active(active: bool)`. Coin dùng pool cố định, không có đèn động; va trực tiếp trong cùng làn phát `coin_collected(1)`, Hút tiền tự kéo coin trong bán kính dọc tối thiểu 14 m qua cả 3 làn. GameRoot truyền trạng thái magnet mỗi frame và cộng signal coin vào RunScore.
 
 ## Mốc 1 acceptance interface
 - `project.godot` points at `res://scenes/main.tscn` and sets `display/window/handheld/orientation=0` (landscape).
