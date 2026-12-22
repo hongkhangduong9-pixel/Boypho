@@ -6,7 +6,9 @@ Sở hữu: agent_E. Chạy tự động trong GitHub Actions (`.github/workflow
 |---|---|
 | `smoke_test.gd` | Chạy bằng Godot 4.8 headless: kiểm tra đúng engine 4.8, `res://scenes/main.tscn` load được (root `GameRoot` là `Node3D`, có `Camera3D` current và `WorldEnvironment`), `export_presets.cfg` có preset `Android` trỏ đúng `build/tap-vao-le-debug.apk`, package `com.antigem.tapvaole`, bật `arm64-v8a`. |
 | `run_smoke.sh` | Import project (`--import`), chạy `smoke_test.gd`, rồi boot thử main scene 5 frame và fail nếu log có lỗi. |
-| `verify_apk.sh` | Kiểm tra APK sau export: kích thước, sha256, entry bắt buộc, `aapt2 dump badging` (package, `application-debuggable`, activity), `apksigner verify` (chữ ký + chứng chỉ `CN=Android Debug`). Ghi `*.apk.sha256` cạnh APK. |
+| `verify_apk.sh` | Kiểm tra APK sau export: kích thước, sha256, entry bắt buộc; `aapt2 dump badging` (package, `application-debuggable`); `aapt2 dump xmltree --file AndroidManifest.xml` (có activity hoặc activity-alias khởi chạy: `MAIN` + `LAUNCHER`, `exported=true`, activity-alias phải trỏ `targetActivity` tới activity có thật); `apksigner verify --verbose --print-certs` (`Verifies`, đúng 1 signer, DN là debug keystore: `CN=Android Debug` hoặc `CN=Godot, OU=Godot Engine` của Godot tự tạo). In DN thật; khi fail in kèm nguyên output thật của badging/xmltree/apksigner. Ghi `*.apk.sha256` cạnh APK. |
+
+Lưu ý: Godot 4.8 dùng `<activity-alias>` làm điểm khởi chạy (activity đích `exported=false`), nên `aapt2 dump badging` không in `launchable-activity:` (chỉ có `other-activities`); vì vậy check launcher đọc trực tiếp `AndroidManifest.xml` bằng `aapt2 dump xmltree`.
 
 ## Chạy trên máy có Godot 4.8
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kiểm tra APK Android debug sau khi Godot export.
 # Dùng: bash tests/verify_apk.sh [đường-dẫn-apk]   (mặc định: build/tap-vao-le-debug.apk)
-# Cần: unzip, sha256sum, aapt2 và apksigner (tìm trong $ANDROID_SDK_ROOT/build-tools/*).
+# Cần: unzip, sha256sum, awk, aapt2 và apksigner (tìm trong $ANDROID_SDK_ROOT/build-tools/*).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,6 +32,17 @@ fail() {
   CHECKS=$((CHECKS + 1))
   FAILURES=$((FAILURES + 1))
   printf '  FAIL %s\n' "$1" >&2
+}
+
+# Debug keystore hợp lệ:
+# - keystore chuẩn Android/CI tạo bằng keytool: "CN=Android Debug, O=Android, C=US"
+# - keystore debug Godot tự tạo (AndroidSDKManager::create_editor_debug_keystore_if_needed):
+#   "CN=Godot, OU=Godot Engine, O=Stichting Godot, C=NL"
+is_debug_dn() {
+  local dn="$1"
+  [[ "$dn" == *"CN=Android Debug"* ]] && return 0
+  [[ "$dn" == *"CN=Godot"* && "$dn" == *"OU=Godot Engine"* ]] && return 0
+  return 1
 }
 
 if [[ ! -f "$APK" ]]; then
@@ -94,7 +105,9 @@ fi
 [[ -z "$AAPT2" ]] && AAPT2="$(command -v aapt2 || true)"
 [[ -z "$APKSIGNER" ]] && APKSIGNER="$(command -v apksigner || true)"
 
-# 4. Manifest qua aapt2: package, debuggable, activity khởi chạy
+# 4. Manifest qua aapt2: package + debuggable (badging), activity khởi chạy (xmltree)
+BADGING=""
+XMLTREE=""
 if [[ -n "$AAPT2" && -x "$AAPT2" ]]; then
   if BADGING="$("$AAPT2" dump badging "$APK" 2>&1)"; then
     if grep -Fq "package: name='$PKG'" <<<"$BADGING"; then
@@ -107,20 +120,111 @@ if [[ -n "$AAPT2" && -x "$AAPT2" ]]; then
     else
       fail "APK không có application-debuggable"
     fi
-    if grep -Eq '^launchable-activity:' <<<"$BADGING"; then
-      pass "có activity khởi chạy (launchable-activity)"
-    else
-      fail "thiếu launchable-activity"
-    fi
   else
     fail "aapt2 dump badging lỗi"
-    printf '%s\n' "$BADGING" >&2
+  fi
+
+  # Godot 4.8 dùng activity-alias (exported=true + targetActivity) làm điểm khởi chạy nên
+  # aapt2 badging không in "launchable-activity". Kiểm tra trực tiếp trong AndroidManifest.xml.
+  if XMLTREE="$("$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" 2>&1)"; then
+    LAUNCHER="$(awk '
+      function leading(s) { match(s, /^[ \t]*/); return RLENGTH }
+      function is_true(v) {
+        if (v ~ /^true/) return 1
+        if (v ~ /^false/) return 0
+        if (v ~ /0xffffffff/) return 1
+        if (v ~ /0x1$/) return 1
+        return 0
+      }
+      function finalize() {
+        if (ctype == "activity") {
+          if (cname != "") {
+            act[cname] = 1
+            if (cmain && clauncher && cexported) {
+              nlaunch++
+              ltype[nlaunch] = "activity"
+              lname[nlaunch] = cname
+              ltarget[nlaunch] = ""
+            }
+          }
+        } else if (ctype == "activity-alias") {
+          nali++
+          al_name[nali] = cname
+          al_target[nali] = ctarget
+          al_ok[nali] = (cmain && clauncher && cexported) ? 1 : 0
+        }
+        comp = 0
+      }
+      {
+        line = $0
+        sub(/\r$/, "", line)
+        if (line ~ /^[ \t]*E: /) {
+          ind = leading(line)
+          sub(/^[ \t]*E: /, "", line)
+          kind = line
+          sub(/[ \t(].*$/, "", kind)
+          if (if_ind >= 0 && ind <= if_ind) if_ind = -1
+          if (comp && ind <= comp_ind) finalize()
+          node_kind = kind
+          node_ind = ind
+          if (kind == "application") { app_seen = 1; app_ind = ind }
+          if (kind == "activity" || kind == "activity-alias") {
+            if (app_seen && ind > app_ind) {
+              comp = 1; comp_ind = ind; ctype = kind
+              cname = ""; cexported = 0; ctarget = ""; cmain = 0; clauncher = 0
+              if_ind = -1
+            }
+          } else if (comp && kind == "intent-filter" && ind > comp_ind) {
+            if_ind = ind
+          }
+          next
+        }
+        if (line !~ /^[ \t]*A: / || !comp) next
+        sub(/^[ \t]*A: /, "", line)
+        eq = index(line, "=")
+        if (eq == 0) next
+        key = substr(line, 1, eq - 1)
+        val = substr(line, eq + 1)
+        sub(/\(0x[0-9a-fA-F]+\)$/, "", key)
+        sub(/^.*:/, "", key)
+        str = ""
+        if (match(val, /"[^"]*"/)) str = substr(val, RSTART + 1, RLENGTH - 2)
+        if (node_kind == ctype && key == "name") cname = str
+        else if (node_kind == ctype && key == "exported") cexported = is_true(val)
+        else if (node_kind == ctype && key == "targetActivity") ctarget = str
+        else if (node_kind == "action" && if_ind >= 0 && node_ind > if_ind && key == "name" && str == "android.intent.action.MAIN") cmain = 1
+        else if (node_kind == "category" && if_ind >= 0 && node_ind > if_ind && key == "name" && str == "android.intent.category.LAUNCHER") clauncher = 1
+      }
+      END {
+        if (comp) finalize()
+        for (i = 1; i <= nali; i++) {
+          if (al_ok[i] && al_name[i] != "" && al_target[i] != "" && (al_target[i] in act)) {
+            nlaunch++
+            ltype[nlaunch] = "activity-alias"
+            lname[nlaunch] = al_name[i]
+            ltarget[nlaunch] = al_target[i]
+          }
+        }
+        if (nlaunch > 0) {
+          if (ltype[1] == "activity-alias") print ltype[1] " " lname[1] " -> " ltarget[1]
+          else print ltype[1] " " lname[1]
+        }
+      }
+    ' <<<"$XMLTREE")"
+    if [[ -n "$LAUNCHER" ]]; then
+      pass "có activity khởi chạy: $LAUNCHER (MAIN + LAUNCHER, exported=true)"
+    else
+      fail "thiếu activity/activity-alias khởi chạy (cần MAIN + LAUNCHER, exported=true, target hợp lệ)"
+    fi
+  else
+    fail "aapt2 dump xmltree lỗi"
   fi
 else
   fail "không tìm thấy aapt2 (đặt ANDROID_SDK_ROOT hoặc AAPT2=...)"
 fi
 
 # 5. Chữ ký
+SIG_OUT=""
 if [[ -n "$APKSIGNER" && -x "$APKSIGNER" ]]; then
   if SIG_OUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"; then
     if grep -Eq '^Verifies$' <<<"$SIG_OUT"; then
@@ -128,14 +232,15 @@ if [[ -n "$APKSIGNER" && -x "$APKSIGNER" ]]; then
     else
       fail "apksigner không xác nhận chữ ký"
     fi
-    if grep -Eq 'Signer #1 certificate DN:.*CN=Android Debug' <<<"$SIG_OUT"; then
-      pass "ký bằng debug keystore (CN=Android Debug)"
+    SIGNERS="$(awk -F': *' '/^Number of signers:/ { print $2; exit }' <<<"$SIG_OUT")"
+    DN="$(awk '/^Signer #1 certificate DN: / { sub(/^Signer #1 certificate DN: /, ""); print; exit }' <<<"$SIG_OUT")"
+    if [[ "$SIGNERS" == "1" ]] && is_debug_dn "$DN"; then
+      pass "ký bằng debug keystore (DN: $DN)"
     else
-      fail "không ký bằng debug keystore"
+      fail "không ký bằng debug keystore (số signer: ${SIGNERS:-?}, DN: ${DN:-không đọc được})"
     fi
   else
     fail "apksigner verify thất bại"
-    printf '%s\n' "$SIG_OUT" >&2
   fi
 else
   fail "không tìm thấy apksigner (đặt ANDROID_SDK_ROOT hoặc APKSIGNER=...)"
@@ -144,6 +249,14 @@ fi
 echo
 if ((FAILURES > 0)); then
   echo "APK VERIFY FAILED: $FAILURES/$CHECKS kiểm tra lỗi" >&2
+  {
+    echo "----- chẩn đoán: aapt2 dump badging -----"
+    printf '%s\n' "${BADGING:-<không có>}"
+    echo "----- chẩn đoán: aapt2 dump xmltree --file AndroidManifest.xml -----"
+    printf '%s\n' "${XMLTREE:-<không có>}"
+    echo "----- chẩn đoán: apksigner verify --verbose --print-certs -----"
+    printf '%s\n' "${SIG_OUT:-<không có>}"
+  } >&2
   exit 1
 fi
 echo "APK VERIFY PASSED ($CHECKS kiểm tra)"
