@@ -6,9 +6,11 @@ Sở hữu: agent_E. Chạy tự động trong GitHub Actions (`.github/workflow
 |---|---|
 | `smoke_test.gd` | Chạy bằng Godot 4.8 headless: kiểm tra đúng engine 4.8, `res://scenes/main.tscn` load được (root `GameRoot` là `Node3D`, có `Camera3D` current và `WorldEnvironment`), `export_presets.cfg` có preset `Android` trỏ đúng `build/tap-vao-le-debug.apk`, package `com.antigem.tapvaole`, bật `arm64-v8a`. |
 | `run_smoke.sh` | Import project (`--import`), chạy `smoke_test.gd`, rồi boot thử main scene 5 frame và fail nếu log có lỗi. |
-| `verify_apk.sh` | Kiểm tra APK sau export: kích thước, sha256, entry bắt buộc; `aapt2 dump badging` (package, `application-debuggable`); `aapt2 dump xmltree --file AndroidManifest.xml` (có activity hoặc activity-alias khởi chạy: `MAIN` + `LAUNCHER`, `exported=true`, activity-alias phải trỏ `targetActivity` tới activity có thật); `apksigner verify --verbose --print-certs` (`Verifies`, đúng 1 signer, DN là debug keystore: `CN=Android Debug` hoặc `CN=Godot, OU=Godot Engine` của Godot tự tạo). In DN thật; khi fail in kèm nguyên output thật của badging/xmltree/apksigner. Ghi `*.apk.sha256` cạnh APK. |
+| `verify_apk.sh` | Kiểm tra APK sau export: kích thước, sha256, entry bắt buộc; `aapt2 dump badging` (package, `application-debuggable`); `aapt2 dump xmltree --file AndroidManifest.xml` (có activity hoặc activity-alias khởi chạy: `MAIN` + `LAUNCHER`, `exported=true`, activity-alias phải trỏ `targetActivity` tới activity có thật); `apksigner verify --verbose --print-certs` (`Verifies`, đúng 1 signer, DN là debug keystore: `CN=Android Debug` hoặc `CN=Godot, OU=Godot Engine` của Godot tự tạo). Đọc được cả 2 format của apksigner: `Signer #1 certificate DN: ...` và `V3.0 Signer: certificate DN: ...` (bỏ qua dòng `Source Stamp ...`); mọi DN signer đều phải là debug. In DN thật; khi fail in kèm nguyên output thật của badging/xmltree/apksigner. Ghi `*.apk.sha256` cạnh APK. |
+| `test_verify_apk.sh` | Regression test cho `verify_apk.sh`, không cần Android SDK/Godot/APK thật: stub `aapt2`/`apksigner` in lại output thật trong `fixtures/`, chạy 9 ca (output thật CI run #51042169606 với format `V3.0 Signer`, format cũ `Signer #1`, DN Godot, bỏ qua Source Stamp, DN release, thiếu DN, 2 signer, thêm V3.1 DN release, alias `exported=false`). Cần `bash`, `zip`, `unzip`, `sha256sum`, `awk`. |
+| `fixtures/` | Output thật dùng cho regression test: `badging-ci.txt`, `xmltree-ci.txt`, `apksigner-v30-ci.txt` (CI run #51042169606, commit `0a3d5ac`) và `apksigner-signer1.txt` (apksigner 36.1.0 local, format cũ). |
 
-Lưu ý: Godot 4.8 dùng `<activity-alias>` làm điểm khởi chạy (activity đích `exported=false`), nên `aapt2 dump badging` không in `launchable-activity:` (chỉ có `other-activities`); vì vậy check launcher đọc trực tiếp `AndroidManifest.xml` bằng `aapt2 dump xmltree`.
+Lưu ý: Godot 4.8 dùng `<activity-alias>` làm điểm khởi chạy (activity đích `exported=false`), nên `aapt2 dump badging` không in `launchable-activity:` (chỉ có `other-activities`); vì vậy check launcher đọc trực tiếp `AndroidManifest.xml` bằng `aapt2 dump xmltree`. `apksigner` trong build-tools 36.1.0 trên runner CI in DN theo scheme (`V3.0 Signer: certificate DN: ...`), khác bản 36.1.0 tải local (`Signer #1 certificate DN: ...`) — validator nhận cả 2.
 
 ## Chạy trên máy có Godot 4.8
 
@@ -16,6 +18,8 @@ Lưu ý: Godot 4.8 dùng `<activity-alias>` làm điểm khởi chạy (activity
 GODOT_BIN=/đường/dẫn/Godot_v4.8-stable_linux.x86_64 bash tests/run_smoke.sh
 # sau khi export APK:
 ANDROID_SDK_ROOT=~/Android/Sdk bash tests/verify_apk.sh build/tap-vao-le-debug.apk
+# regression test cho validator (không cần SDK):
+bash tests/test_verify_apk.sh
 ```
 
 ## CI làm gì

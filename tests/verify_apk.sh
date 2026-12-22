@@ -233,11 +233,29 @@ if [[ -n "$APKSIGNER" && -x "$APKSIGNER" ]]; then
       fail "apksigner không xác nhận chữ ký"
     fi
     SIGNERS="$(awk -F': *' '/^Number of signers:/ { print $2; exit }' <<<"$SIG_OUT")"
-    DN="$(awk '/^Signer #1 certificate DN: / { sub(/^Signer #1 certificate DN: /, ""); print; exit }' <<<"$SIG_OUT")"
-    if [[ "$SIGNERS" == "1" ]] && is_debug_dn "$DN"; then
+    # apksigner cũ: "Signer #1 certificate DN: ..."
+    # apksigner 36.1.0: "V3.0 Signer: certificate DN: ..." (có thể cả V3.1/V2 Signer...)
+    # Bỏ dòng "Source Stamp Signer certificate DN: ..." vì không phải signer của APK.
+    DN_LINES="$(awk '
+      /^Source Stamp/ { next }
+      /Signer.*certificate DN: / {
+        p = index($0, "certificate DN: ")
+        print substr($0, p + 16)
+      }
+    ' <<<"$SIG_OUT")"
+    DN=""
+    DN_ALL=""
+    DN_BAD=0
+    while IFS= read -r d; do
+      [[ -z "$d" ]] && continue
+      [[ -z "$DN" ]] && DN="$d"
+      DN_ALL="${DN_ALL:+$DN_ALL | }$d"
+      is_debug_dn "$d" || DN_BAD=1
+    done <<<"$DN_LINES"
+    if [[ "$SIGNERS" == "1" && -n "$DN" && "$DN_BAD" == "0" ]]; then
       pass "ký bằng debug keystore (DN: $DN)"
     else
-      fail "không ký bằng debug keystore (số signer: ${SIGNERS:-?}, DN: ${DN:-không đọc được})"
+      fail "không ký bằng debug keystore (số signer: ${SIGNERS:-?}, DN: ${DN_ALL:-không đọc được})"
     fi
   else
     fail "apksigner verify thất bại"
