@@ -54,6 +54,11 @@ func set_action_axis(value: float) -> void:
 	_action_axis = clampf(value, -1.0, 1.0)
 
 
+func set_cosmetic_ids(vehicle_id: StringName, helmet_id: StringName) -> void:
+	if _motorcycle_visual != null and _motorcycle_visual.has_method("set_cosmetic_ids"):
+		_motorcycle_visual.call("set_cosmetic_ids", vehicle_id, helmet_id)
+
+
 func reset_run() -> void:
 	global_position = _spawn_position
 	velocity = Vector3.ZERO

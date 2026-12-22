@@ -163,6 +163,7 @@ func _on_near_miss(points: int) -> void:
 
 
 func _on_obstacle_hit(severity: int) -> void:
+	_vibrate_if_enabled(70 if severity < 2 else 150)
 	if _truck_buffs.try_block_hit():
 		return
 	_pursuit.report_hit(severity)
@@ -414,6 +415,7 @@ func _refresh_meta_ui() -> void:
 	_settings.apply_profile_snapshot(snapshot)
 	_records.set_wallet_balance(int(snapshot.get("wallet", 0)))
 	_records.set_high_score(int(_score.record))
+	_apply_selected_cosmetics(snapshot)
 
 
 func _on_profile_changed(snapshot: Dictionary) -> void:
@@ -422,7 +424,18 @@ func _on_profile_changed(snapshot: Dictionary) -> void:
 	_settings.apply_profile_snapshot(snapshot)
 	_records.set_wallet_balance(int(snapshot.get("wallet", 0)))
 	_records.set_high_score(int(_score.record))
+	_apply_selected_cosmetics(snapshot)
 	_apply_profile_settings()
+
+
+func _apply_selected_cosmetics(snapshot: Dictionary) -> void:
+	var raw_selected: Variant = snapshot.get("selected", {})
+	if not raw_selected is Dictionary:
+		return
+	var selected: Dictionary = raw_selected
+	var vehicle_id: StringName = StringName(selected.get(&"vehicle", &"starter_bike"))
+	var helmet_id: StringName = StringName(selected.get(&"helmet", &"yellow_helmet"))
+	_player.set_cosmetic_ids(vehicle_id, helmet_id)
 
 
 func _on_purchase_requested(category: StringName, item_id: StringName, price: int) -> void:
@@ -441,6 +454,13 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 	if _profile != null and _profile.has_method("set_setting"):
 		_profile.call("set_setting", key, value)
 	_apply_runtime_setting(key, value)
+
+
+func _vibrate_if_enabled(duration_ms: int) -> void:
+	if not OS.has_feature("mobile") or _profile == null or not _profile.has_method("get_setting"):
+		return
+	if bool(_profile.call("get_setting", &"vibration_enabled", true)):
+		Input.vibrate_handheld(duration_ms)
 
 
 func _apply_profile_settings() -> void:

@@ -12,6 +12,12 @@ const BRAKE_TAILLIGHT_ENERGY: float = 7.5
 @onready var _front_fork: Node3D = $FrontForkAssembly
 @onready var _taillight_mesh: MeshInstance3D = $Chassis/Taillight
 @onready var _headlight_beam: MeshInstance3D = $FrontForkAssembly/HeadlightBeam
+@onready var _body_main: MeshInstance3D = $Chassis/BodyMain
+@onready var _body_wing: MeshInstance3D = $Chassis/BodyWing
+@onready var _tail_fairing: MeshInstance3D = $Chassis/TailFairing
+@onready var _helmet: MeshInstance3D = $Rider/Helmet
+@onready var _helmet_stripe: MeshInstance3D = $Rider/HelmetStripe
+@onready var _visor: MeshInstance3D = $Rider/Visor
 
 var _taillight_material: StandardMaterial3D = null
 
@@ -46,3 +52,38 @@ func set_braking(active: bool) -> void:
 func set_headlight_enabled(enabled: bool) -> void:
 	if _headlight_beam != null:
 		_headlight_beam.visible = enabled
+
+
+func set_cosmetic_ids(vehicle_id: StringName, helmet_id: StringName) -> void:
+	var body_color := Color(0.91, 0.24, 0.18, 1.0)
+	match vehicle_id:
+		&"street_neon":
+			body_color = Color(0.04, 0.72, 0.84, 1.0)
+		&"turbo_red":
+			body_color = Color(0.98, 0.18, 0.07, 1.0)
+	_set_mesh_color(_body_main, body_color)
+	_set_mesh_color(_body_wing, body_color.lightened(0.08))
+	_set_mesh_color(_tail_fairing, body_color.darkened(0.08))
+
+	var helmet_color := Color(0.95, 0.76, 0.18, 1.0)
+	var visor_color := Color(0.08, 0.11, 0.16, 1.0)
+	match helmet_id:
+		&"visor_cyan":
+			visor_color = Color(0.04, 0.75, 0.92, 1.0)
+		&"rider_pro":
+			helmet_color = Color(0.13, 0.18, 0.24, 1.0)
+			visor_color = Color(0.18, 0.32, 0.43, 1.0)
+	_set_mesh_color(_helmet, helmet_color)
+	_set_mesh_color(_helmet_stripe, helmet_color.lightened(0.2))
+	_set_mesh_color(_visor, visor_color)
+
+
+func _set_mesh_color(mesh_instance: MeshInstance3D, color: Color) -> void:
+	if mesh_instance == null:
+		return
+	var material: Material = mesh_instance.get_active_material(0)
+	if not material is StandardMaterial3D:
+		return
+	var color_material := (material as StandardMaterial3D).duplicate() as StandardMaterial3D
+	color_material.albedo_color = color
+	mesh_instance.set_surface_override_material(0, color_material)
