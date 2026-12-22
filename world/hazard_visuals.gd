@@ -36,8 +36,10 @@ static func create_materials() -> Dictionary:
 		"dog_fur": _mat(Color(0.84, 0.62, 0.32), 0.82),
 		"dog_dark": _mat(Color(0.28, 0.18, 0.12), 0.85),
 		"dog_collar": _mat(Color(0.92, 0.22, 0.28), 0.6),
-		"warn_light": _emissive_translucent(Color(1.0, 0.76, 0.18, 0.42)),
-		"warn_heavy": _emissive_translucent(Color(1.0, 0.2, 0.18, 0.5)),
+		"warn_light": _emissive_translucent(Color(1.0, 0.78, 0.24, 0.26)),
+		"warn_heavy": _emissive_translucent(Color(1.0, 0.24, 0.2, 0.32)),
+		"warn_beacon_light": _emissive_translucent(Color(1.0, 0.82, 0.28, 0.42)),
+		"warn_beacon_heavy": _emissive_translucent(Color(1.0, 0.26, 0.22, 0.48)),
 	}
 
 
@@ -65,11 +67,14 @@ static func build_hazard_node(kind: String, materials: Dictionary) -> Node3D:
 
 	var is_heavy := kind == HAZARD_CART or kind == HAZARD_CAR or kind == HAZARD_DOG
 	var warn_mat: Material = materials["warn_heavy"] if is_heavy else materials["warn_light"]
+	var beacon_mat: Material = (
+		materials["warn_beacon_heavy"] if is_heavy else materials["warn_beacon_light"]
+	)
 	var warning_strip := _add_box(
 		root,
 		"WarningStrip",
-		Vector3(2.15, 0.025, 16.0),
-		Vector3(0.0, 0.018, 8.6),
+		Vector3(1.28, 0.02, 6.2),
+		Vector3(0.0, 0.018, 4.1),
 		warn_mat
 	)
 	warning_strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -78,9 +83,9 @@ static func build_hazard_node(kind: String, materials: Dictionary) -> Node3D:
 	var warn_bar := _add_box(
 		root,
 		"WarningBeacon",
-		Vector3(1.5, 0.1, 0.24),
-		Vector3(0.0, 2.35 if is_heavy else 1.25, 0.0),
-		warn_mat
+		Vector3(0.78, 0.08, 0.14),
+		Vector3(0.0, 2.25 if is_heavy else 1.18, 0.0),
+		beacon_mat
 	)
 	warn_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	warn_bar.visible = false
