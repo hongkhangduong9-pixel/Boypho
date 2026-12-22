@@ -4,7 +4,7 @@ extends SceneTree
 ## Run with: godot --headless --path . --script res://tests/m3_integration_test.gd
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
-const START_SPEED_KMH := 60.0
+const START_SPEED_KMH := 50.0
 
 var _checks: int = 0
 var _failures: int = 0
