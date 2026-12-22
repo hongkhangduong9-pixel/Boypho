@@ -1,0 +1,1 @@
+các agent khi hoàng thành cần @agent để báo cho leader, leader khi giao việc cũng cần @agent đó
