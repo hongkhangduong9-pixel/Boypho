@@ -27,7 +27,18 @@ const NEAR_MISS_MARGIN_M := 0.95
 const NEAR_MISS_POINTS_LIGHT := 25
 const NEAR_MISS_POINTS_HEAVY := 50
 const HAZARD_SEED_SALT := 0x5A3C9
+const COIN_SEED_SALT := 0x2F7B1
 const POOL_SIZE_PER_KIND := 8
+const COIN_POOL_SIZE := 36
+const COIN_SPAWN_Z := -165.0
+const COIN_FIRST_Z := -42.0
+const COIN_DESPAWN_Z := 12.0
+const COIN_ROW_SPACING_M := 26.0
+const COIN_IN_LINE_SPACING_M := 4.2
+const COIN_HEIGHT_M := 0.95
+const COIN_COLLECT_HALF_WIDTH_M := 1.05
+const MAGNET_RADIUS_Z := 16.0 # >= 14.0 m vertical attraction across all 3 lanes.
+const MAGNET_PULL_SPEED_MPS := 24.0
 
 const HAZARD_KINDS_LIGHT := [HazardVisuals.HAZARD_POTHOLE, HazardVisuals.HAZARD_BRANCH]
 const HAZARD_KINDS_HEAVY := [
@@ -49,20 +60,32 @@ var _hazard_materials: Dictionary = {}
 var _hazard_container: Node3D = null
 var _hazard_pools: Dictionary = {}
 var _active_hazards: Array[Dictionary] = []
+var _coin_container: Node3D = null
+var _coin_pool: Array[Dictionary] = []
+var _active_coins: Array[Dictionary] = []
+var _coin_materials: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _hazard_rng := RandomNumberGenerator.new()
+var _coin_rng := RandomNumberGenerator.new()
 
 var _hazards_enabled: bool = false
+var _coins_enabled: bool = false
+var _magnet_active: bool = false
 var _player_x: float = 0.0
 var _distance_since_spawn_m: float = 0.0
+var _distance_since_coin_spawn_m: float = 0.0
 var _total_distance_m: float = 0.0
 var _next_row_spacing_m: float = ROW_SPACING_START_M
 var _last_open_lane: int = 1
 var _warning_pulse_time: float = 0.0
+var _coin_anim_time: float = 0.0
 var _row_counter: int = 0
 var _pool_created_count: int = 0
 var _pool_borrowed_count: int = 0
 var _pool_returned_count: int = 0
+var _coin_pool_created_count: int = 0
+var _coin_pool_borrowed_count: int = 0
+var _coin_pool_returned_count: int = 0
 
 
 func _ready() -> void:
@@ -72,6 +95,11 @@ func _ready() -> void:
 	_hazard_container.name = "Hazards"
 	add_child(_hazard_container)
 	_init_hazard_pool()
+	_coin_container = Node3D.new()
+	_coin_container.name = "Coins"
+	add_child(_coin_container)
+	_build_coin_materials()
+	_init_coin_pool()
 	reset_world()
 
 
@@ -79,9 +107,11 @@ func reset_world(seed: int = -1) -> void:
 	if seed < 0:
 		_rng.randomize()
 		_hazard_rng.randomize()
+		_coin_rng.randomize()
 	else:
 		_rng.seed = seed
 		_hazard_rng.seed = seed ^ HAZARD_SEED_SALT
+		_coin_rng.seed = seed ^ COIN_SEED_SALT
 	# Rebuild scenery after seeding so the same seed gives the same layout.
 	for segment in _segments:
 		remove_child(segment)
@@ -91,14 +121,19 @@ func reset_world(seed: int = -1) -> void:
 		_segments.append(_make_segment(index))
 		_segments[index].position.z = -float(index) * SEGMENT_LENGTH_M
 	_release_all_hazards()
+	_release_all_coins()
 	_distance_since_spawn_m = 0.0
+	_distance_since_coin_spawn_m = 0.0
 	_total_distance_m = 0.0
 	_next_row_spacing_m = ROW_SPACING_START_M
 	_last_open_lane = 1
 	_warning_pulse_time = 0.0
+	_coin_anim_time = 0.0
 	_row_counter = 0
 	if _hazards_enabled:
 		_spawn_hazard_row(HAZARD_FIRST_Z)
+	if _coins_enabled:
+		_spawn_coin_line(COIN_FIRST_Z)
 
 
 func enable_hazards(enabled: bool) -> void:
@@ -111,6 +146,42 @@ func enable_hazards(enabled: bool) -> void:
 	_last_open_lane = 1
 	if _hazards_enabled and is_inside_tree():
 		_spawn_hazard_row(HAZARD_FIRST_Z)
+
+
+func enable_coins(enabled: bool) -> void:
+	if _coins_enabled == enabled:
+		return
+	_coins_enabled = enabled
+	_release_all_coins()
+	_distance_since_coin_spawn_m = 0.0
+	if _coins_enabled and is_inside_tree():
+		_spawn_coin_line(COIN_FIRST_Z)
+
+
+func set_magnet_active(active: bool) -> void:
+	_magnet_active = active
+
+
+func is_coins_enabled() -> bool:
+	return _coins_enabled
+
+
+func is_magnet_active() -> bool:
+	return _magnet_active
+
+
+func get_active_coin_count() -> int:
+	return _active_coins.size()
+
+
+func get_coin_pool_stats() -> Dictionary:
+	return {
+		"created_count": _coin_pool_created_count,
+		"idle_count": _coin_pool.size(),
+		"active_count": _active_coins.size(),
+		"borrowed_count": _coin_pool_borrowed_count,
+		"returned_count": _coin_pool_returned_count,
+	}
 
 
 func is_hazards_enabled() -> bool:
@@ -150,6 +221,8 @@ func advance_world(delta: float, speed_kmh: float) -> void:
 			segment.position.z -= SEGMENT_LENGTH_M * SEGMENT_COUNT
 	if _hazards_enabled:
 		_advance_hazards(delta, distance)
+	if _coins_enabled:
+		_advance_coins(delta, distance)
 
 
 func _init_hazard_pool() -> void:
@@ -373,6 +446,179 @@ func _hazard_hitbox_dims(kind: String) -> Vector2:
 			return Vector2(0.68, 0.55)
 		_:
 			return Vector2(0.85, 0.85)
+
+
+func _build_coin_materials() -> void:
+	var rim_mat := StandardMaterial3D.new()
+	rim_mat.albedo_color = Color(1.0, 0.82, 0.2)
+	rim_mat.metallic = 0.72
+	rim_mat.roughness = 0.24
+	rim_mat.emission_enabled = true
+	rim_mat.emission = Color(1.0, 0.76, 0.14)
+	rim_mat.emission_energy_multiplier = 1.15
+
+	var core_mat := StandardMaterial3D.new()
+	core_mat.albedo_color = Color(0.96, 0.62, 0.1)
+	core_mat.metallic = 0.55
+	core_mat.roughness = 0.34
+	core_mat.emission_enabled = true
+	core_mat.emission = Color(0.96, 0.58, 0.08)
+	core_mat.emission_energy_multiplier = 0.55
+
+	_coin_materials = {
+		"rim": rim_mat,
+		"core": core_mat,
+	}
+
+
+func _init_coin_pool() -> void:
+	_coin_pool.clear()
+	for _slot in range(COIN_POOL_SIZE):
+		_coin_pool.append(_allocate_pooled_coin())
+
+
+func _allocate_pooled_coin() -> Dictionary:
+	var coin := Node3D.new()
+	coin.name = "PoolCoin_%02d" % _coin_pool_created_count
+	coin.visible = false
+	var rim_mesh := CylinderMesh.new()
+	rim_mesh.top_radius = 0.42
+	rim_mesh.bottom_radius = 0.42
+	rim_mesh.height = 0.11
+	rim_mesh.radial_segments = 14
+	var rim := MeshInstance3D.new()
+	rim.name = "Rim"
+	rim.mesh = rim_mesh
+	rim.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	rim.material_override = _coin_materials["rim"]
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	coin.add_child(rim)
+
+	var core_mesh := CylinderMesh.new()
+	core_mesh.top_radius = 0.26
+	core_mesh.bottom_radius = 0.26
+	core_mesh.height = 0.13
+	core_mesh.radial_segments = 12
+	var core := MeshInstance3D.new()
+	core.name = "Core"
+	core.mesh = core_mesh
+	core.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	core.material_override = _coin_materials["core"]
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	coin.add_child(core)
+
+	_coin_container.add_child(coin)
+	_coin_pool_created_count += 1
+	return {
+		"node": coin,
+		"x": 0.0,
+		"y": COIN_HEIGHT_M,
+		"z": COIN_DESPAWN_Z,
+		"phase": 0.0,
+		"collected": false,
+		"magnetized": false,
+	}
+
+
+func _acquire_pooled_coin() -> Dictionary:
+	var entry: Dictionary = _allocate_pooled_coin() if _coin_pool.is_empty() else _coin_pool.pop_back()
+	_coin_pool_borrowed_count += 1
+	return entry
+
+
+func _return_coin_to_pool(entry: Dictionary) -> void:
+	var node: Node3D = entry.get("node") as Node3D
+	if node != null:
+		node.visible = false
+		node.position = Vector3(0.0, COIN_HEIGHT_M, COIN_DESPAWN_Z)
+	entry["collected"] = false
+	entry["magnetized"] = false
+	_coin_pool.append(entry)
+	_coin_pool_returned_count += 1
+
+
+func _release_all_coins() -> void:
+	while not _active_coins.is_empty():
+		var entry: Dictionary = _active_coins.pop_back()
+		_return_coin_to_pool(entry)
+
+
+func _spawn_coin_line(start_z: float) -> void:
+	if _coin_container == null:
+		return
+	var lane_idx: int = _coin_rng.randi_range(0, LANE_CENTERS.size() - 1)
+	var lane_x: float = float(LANE_CENTERS[lane_idx])
+	var count: int = _coin_rng.randi_range(3, 5)
+	for i in range(count):
+		var entry: Dictionary = _acquire_pooled_coin()
+		var z_pos: float = start_z - float(i) * COIN_IN_LINE_SPACING_M
+		var phase: float = float(i) * 0.55
+		var node: Node3D = entry["node"] as Node3D
+		if node != null:
+			node.position = Vector3(lane_x, COIN_HEIGHT_M, z_pos)
+			node.rotation = Vector3(0.0, phase, 0.0)
+			node.visible = true
+		entry["x"] = lane_x
+		entry["y"] = COIN_HEIGHT_M
+		entry["z"] = z_pos
+		entry["phase"] = phase
+		entry["collected"] = false
+		entry["magnetized"] = false
+		_active_coins.append(entry)
+
+
+func _advance_coins(delta: float, distance: float) -> void:
+	_coin_anim_time += delta
+	_distance_since_coin_spawn_m += distance
+	while _distance_since_coin_spawn_m >= COIN_ROW_SPACING_M:
+		_distance_since_coin_spawn_m -= COIN_ROW_SPACING_M
+		_spawn_coin_line(COIN_SPAWN_Z)
+
+	var index: int = _active_coins.size() - 1
+	while index >= 0:
+		var entry: Dictionary = _active_coins[index]
+		var node: Node3D = entry["node"] as Node3D
+		var prev_z: float = float(entry["z"])
+		var coin_x: float = float(entry["x"])
+		var coin_y: float = float(entry["y"])
+		var new_z: float = prev_z + distance
+		var collected: bool = false
+
+		if _magnet_active and new_z >= -MAGNET_RADIUS_Z and new_z <= 2.5:
+			entry["magnetized"] = true
+			var to_player := Vector3(_player_x - coin_x, COIN_HEIGHT_M - coin_y, -new_z)
+			var dist_to_player: float = to_player.length()
+			var pull_step: float = MAGNET_PULL_SPEED_MPS * delta
+			if dist_to_player <= maxf(pull_step, 1.1):
+				collected = true
+			else:
+				var dir: Vector3 = to_player / dist_to_player
+				coin_x += dir.x * pull_step
+				coin_y += dir.y * pull_step
+				new_z += dir.z * pull_step
+		elif not _magnet_active:
+			var crossed_player: bool = (new_z + 0.55 >= 0.0) and (prev_z - 0.55 <= 0.0)
+			if crossed_player and absf(coin_x - _player_x) <= COIN_COLLECT_HALF_WIDTH_M:
+				collected = true
+
+		entry["x"] = coin_x
+		entry["y"] = coin_y
+		entry["z"] = new_z
+		if collected:
+			entry["collected"] = true
+			_active_coins.remove_at(index)
+			_return_coin_to_pool(entry)
+			coin_collected.emit(1)
+		else:
+			if node != null:
+				var bob_y: float = coin_y + sin(_coin_anim_time * 4.5 + float(entry["phase"])) * 0.08
+				node.position = Vector3(coin_x, bob_y, new_z)
+				node.rotation.y = float(entry["phase"]) + _coin_anim_time * 3.4
+			_active_coins[index] = entry
+			if new_z >= COIN_DESPAWN_Z:
+				_active_coins.remove_at(index)
+				_return_coin_to_pool(entry)
+		index -= 1
 
 
 func _build_materials() -> void:
