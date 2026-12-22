@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/game_root.gd" id="1_game_root"]
 [ext_resource type="Environment" path="res://assets/environment/night_environment.tres" id="2_night_environment"]
@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://gameplay/pursuit_controller.tscn" id="6_pursuit_controller"]
 [ext_resource type="Script" path="res://gameplay/run_score.gd" id="7_run_score"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="8_hud"]
+[ext_resource type="PackedScene" path="res://gameplay/truck_buff_controller.tscn" id="9_truck_buff_controller"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/truck.tscn" id="10_truck_visual"]
 
 
 [node name="GameRoot" type="Node3D"]
@@ -28,3 +30,8 @@ environment = ExtResource("2_night_environment")
 script = ExtResource("7_run_score")
 
 [node name="HUD" parent="." instance=ExtResource("8_hud")]
+
+[node name="TruckBuffController" parent="." instance=ExtResource("9_truck_buff_controller")]
+
+[node name="TruckVisual" parent="." instance=ExtResource("10_truck_visual")]
+visible = false
