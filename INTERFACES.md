@@ -39,6 +39,13 @@
 - `core/game_root.gd` sở hữu điều phối: bắt đầu ride khi xe vào vùng thùng, cập nhật độ thẳng từ trục lái, giảm tốc tương đối trong lúc ride, gọi buff mỗi frame, áp dụng bảo vệ vào hit/hard crash, cộng flight distance vào RunScore và cập nhật HUD.
 - `world/world_manager.tscn`: bổ sung `enable_coins(enabled: bool)` và `set_magnet_active(active: bool)`. Coin dùng pool cố định, không có đèn động; va trực tiếp trong cùng làn phát `coin_collected(1)`, Hút tiền tự kéo coin trong bán kính dọc tối thiểu 14 m qua cả 3 làn. GameRoot truyền trạng thái magnet mỗi frame và cộng signal coin vào RunScore.
 
+## Contract Mốc 5 — profile và UI ngoài trận
+- `gameplay/player_profile.gd`: root `PlayerProfile` (`Node`), lưu `user://player_profile.cfg`. API: `get_wallet_balance() -> int`, `add_coins(amount: int)`, `purchase_item(category: StringName, item_id: StringName, price: int) -> bool`, `owns_item(category: StringName, item_id: StringName) -> bool`, `select_item(category: StringName, item_id: StringName) -> bool`, `get_profile_snapshot() -> Dictionary`, `get_setting(key: StringName, default_value: Variant = null) -> Variant`, `set_setting(key: StringName, value: Variant)`. Signal `profile_changed(snapshot: Dictionary)`; snapshot có wallet, xe/nón đã mua và đang chọn, settings. Mặc định mở khóa một xe và một nón.
+- `ui/main_menu.tscn`: root `MainMenu` (`Control`), signals `play_requested`, `garage_requested`, `settings_requested`, `records_requested`; public setters hiển thị wallet và high score. Không tự lưu profile.
+- `ui/garage.tscn`: root `Garage` (`Control`), signals `back_requested`, `purchase_requested(category: StringName, item_id: StringName, price: int)`, `select_requested(category: StringName, item_id: StringName)`; nhận catalog/profile qua setter, không tự quyết định số dư.
+- `ui/settings.tscn`: root `Settings` (`Control`), signals `back_requested`, `setting_changed(key: StringName, value: Variant)`; nhận và vẽ cấu hình qua setter.
+- `ui/records.tscn`: root `Records` (`Control`), signal `back_requested`, hiển thị high score được truyền vào.
+
 ## Mốc 1 acceptance interface
 - `project.godot` points at `res://scenes/main.tscn` and sets `display/window/handheld/orientation=0` (landscape).
 - Main scene loads as a minimal 3D scene on Godot 4.8 stable.
