@@ -1,0 +1,404 @@
+[gd_scene load_steps=38 format=3]
+
+[ext_resource type="Script" path="res://assets/vehicles/truck_visual.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/materials/headlight_beam_mat.tres" id="2_beam"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_tire"]
+albedo_color = Color(0.08, 0.085, 0.1, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_rim"]
+albedo_color = Color(0.58, 0.62, 0.68, 1)
+metallic = 0.72
+roughness = 0.36
+
+[sub_resource type="StandardMaterial3D" id="Mat_chassis"]
+albedo_color = Color(0.14, 0.16, 0.21, 1)
+metallic = 0.5
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_cab_amber"]
+albedo_color = Color(0.95, 0.66, 0.14, 1)
+metallic = 0.22
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Mat_cab_stripe"]
+albedo_color = Color(0.94, 0.95, 0.97, 1)
+roughness = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Mat_windshield"]
+albedo_color = Color(0.09, 0.14, 0.22, 1)
+metallic = 0.62
+roughness = 0.16
+
+[sub_resource type="StandardMaterial3D" id="Mat_deck_steel"]
+albedo_color = Color(0.24, 0.27, 0.33, 1)
+metallic = 0.45
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="Mat_deck_lane"]
+albedo_color = Color(0.16, 0.18, 0.23, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_rail_cyan"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.92, 0.95, 1)
+emission_enabled = true
+emission = Color(0.18, 0.9, 0.94, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_chevron_amber"]
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.22, 1)
+emission_enabled = true
+emission = Color(1, 0.76, 0.16, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_beacon_amber"]
+shading_mode = 0
+albedo_color = Color(1, 0.66, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.08, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_headlight"]
+shading_mode = 0
+albedo_color = Color(1, 0.96, 0.82, 1)
+emission_enabled = true
+emission = Color(1, 0.94, 0.75, 1)
+emission_energy_multiplier = 3.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_taillight"]
+shading_mode = 0
+albedo_color = Color(1, 0.16, 0.14, 1)
+emission_enabled = true
+emission = Color(1, 0.12, 0.1, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="CylinderMesh" id="Mesh_tire"]
+material = SubResource("Mat_tire")
+top_radius = 0.52
+bottom_radius = 0.52
+height = 0.34
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_rim"]
+material = SubResource("Mat_rim")
+top_radius = 0.29
+bottom_radius = 0.29
+height = 0.36
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="Mesh_chassis_beam"]
+material = SubResource("Mat_chassis")
+size = Vector3(1.85, 0.38, 11.4)
+
+[sub_resource type="BoxMesh" id="Mesh_bumper"]
+material = SubResource("Mat_cab_stripe")
+size = Vector3(2.48, 0.34, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh_cab_lower"]
+material = SubResource("Mat_cab_amber")
+size = Vector3(2.42, 1.12, 2.35)
+
+[sub_resource type="BoxMesh" id="Mesh_cab_upper"]
+material = SubResource("Mat_cab_amber")
+size = Vector3(2.36, 0.96, 2.05)
+
+[sub_resource type="BoxMesh" id="Mesh_cab_stripe"]
+material = SubResource("Mat_cab_stripe")
+size = Vector3(2.45, 0.18, 2.38)
+
+[sub_resource type="BoxMesh" id="Mesh_windshield"]
+material = SubResource("Mat_windshield")
+size = Vector3(2.12, 0.72, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_side_window"]
+material = SubResource("Mat_windshield")
+size = Vector3(0.08, 0.62, 1.15)
+
+[sub_resource type="BoxMesh" id="Mesh_grille"]
+material = SubResource("Mat_chassis")
+size = Vector3(1.55, 0.56, 0.1)
+
+[sub_resource type="BoxMesh" id="Mesh_mirror"]
+material = SubResource("Mat_chassis")
+size = Vector3(0.18, 0.42, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_roof_beacon"]
+material = SubResource("Mat_beacon_amber")
+size = Vector3(1.1, 0.16, 0.28)
+
+[sub_resource type="BoxMesh" id="Mesh_headlight"]
+material = SubResource("Mat_headlight")
+size = Vector3(0.38, 0.2, 0.08)
+
+[sub_resource type="CylinderMesh" id="Mesh_headlight_beam"]
+material = ExtResource("2_beam")
+top_radius = 0.2
+bottom_radius = 1.9
+height = 8.0
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="Mesh_flatbed"]
+material = SubResource("Mat_deck_steel")
+size = Vector3(2.5, 0.18, 9.0)
+
+[sub_resource type="BoxMesh" id="Mesh_deck_strip"]
+material = SubResource("Mat_deck_lane")
+size = Vector3(1.42, 0.02, 8.85)
+
+[sub_resource type="BoxMesh" id="Mesh_side_rail"]
+material = SubResource("Mat_chassis")
+size = Vector3(0.14, 0.36, 9.0)
+
+[sub_resource type="BoxMesh" id="Mesh_rail_glow"]
+material = SubResource("Mat_rail_cyan")
+size = Vector3(0.08, 0.1, 8.92)
+
+[sub_resource type="BoxMesh" id="Mesh_rear_ramp"]
+material = SubResource("Mat_deck_steel")
+size = Vector3(2.38, 0.12, 5.142)
+
+[sub_resource type="BoxMesh" id="Mesh_ramp_chevron"]
+material = SubResource("Mat_chevron_amber")
+size = Vector3(1.68, 0.03, 0.28)
+
+[sub_resource type="BoxMesh" id="Mesh_front_lip"]
+material = SubResource("Mat_deck_steel")
+size = Vector3(2.26, 0.12, 1.25)
+
+[sub_resource type="BoxMesh" id="Mesh_taillight"]
+material = SubResource("Mat_taillight")
+size = Vector3(0.56, 0.18, 0.08)
+
+[node name="TruckVisual" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Chassis" type="Node3D" parent="."]
+
+[node name="FrameBeam" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.3)
+mesh = SubResource("Mesh_chassis_beam")
+
+[node name="TaillightLeft" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.88, 5.45)
+cast_shadow = 0
+mesh = SubResource("Mesh_taillight")
+
+[node name="TaillightRight" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.88, 5.45)
+cast_shadow = 0
+mesh = SubResource("Mesh_taillight")
+
+[node name="Cab" type="Node3D" parent="."]
+
+[node name="FrontBumper" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -6.18)
+mesh = SubResource("Mesh_bumper")
+
+[node name="CabLower" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -4.92)
+mesh = SubResource("Mesh_cab_lower")
+
+[node name="CabStripe" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, -4.92)
+mesh = SubResource("Mesh_cab_stripe")
+
+[node name="CabUpper" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.38, -4.78)
+mesh = SubResource("Mesh_cab_upper")
+
+[node name="Windshield" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.36, -5.81)
+mesh = SubResource("Mesh_windshield")
+
+[node name="SideWindowLeft" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.19, 2.34, -4.9)
+mesh = SubResource("Mesh_side_window")
+
+[node name="SideWindowRight" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.19, 2.34, -4.9)
+mesh = SubResource("Mesh_side_window")
+
+[node name="Grille" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, -6.12)
+mesh = SubResource("Mesh_grille")
+
+[node name="MirrorLeft" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.36, 2.24, -5.42)
+mesh = SubResource("Mesh_mirror")
+
+[node name="MirrorRight" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.36, 2.24, -5.42)
+mesh = SubResource("Mesh_mirror")
+
+[node name="RoofBeacon" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.94, -4.65)
+cast_shadow = 0
+mesh = SubResource("Mesh_roof_beacon")
+
+[node name="HeadlightLeft" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.84, 1.12, -6.13)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight")
+
+[node name="HeadlightRight" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.84, 1.12, -6.13)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight")
+
+[node name="HeadlightBeamLeft" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 0.125, -0.992, 0, 0.992, 0.125, -0.84, 0.56, -10.12)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight_beam")
+
+[node name="HeadlightBeamRight" type="MeshInstance3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 0.125, -0.992, 0, 0.992, 0.125, 0.84, 0.56, -10.12)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight_beam")
+
+[node name="Flatbed" type="Node3D" parent="."]
+
+[node name="Deck" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.11, 1.0)
+mesh = SubResource("Mesh_flatbed")
+
+[node name="DeckGuideStrip" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.21, 1.0)
+cast_shadow = 0
+mesh = SubResource("Mesh_deck_strip")
+
+[node name="RailLeft" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.18, 1.38, 1.0)
+mesh = SubResource("Mesh_side_rail")
+
+[node name="RailRight" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.18, 1.38, 1.0)
+mesh = SubResource("Mesh_side_rail")
+
+[node name="RailGlowLeft" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.18, 1.54, 1.0)
+cast_shadow = 0
+mesh = SubResource("Mesh_rail_glow")
+
+[node name="RailGlowRight" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.18, 1.54, 1.0)
+cast_shadow = 0
+mesh = SubResource("Mesh_rail_glow")
+
+[node name="FrontLaunchLip" type="MeshInstance3D" parent="Flatbed"]
+transform = Transform3D(1, 0, 0, 0, 0.96, -0.28, 0, 0.28, 0.96, 0, 1.3174, -4.1168)
+mesh = SubResource("Mesh_front_lip")
+
+[node name="RearRamp" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9724, -0.2334, 0, 0.2334, 0.9724, 0, 0.5417, 7.986)
+
+[node name="RampSurface" type="MeshInstance3D" parent="RearRamp"]
+mesh = SubResource("Mesh_rear_ramp")
+
+[node name="Chevron1" type="MeshInstance3D" parent="RearRamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, 1.55)
+cast_shadow = 0
+mesh = SubResource("Mesh_ramp_chevron")
+
+[node name="Chevron2" type="MeshInstance3D" parent="RearRamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, 0.0)
+cast_shadow = 0
+mesh = SubResource("Mesh_ramp_chevron")
+
+[node name="Chevron3" type="MeshInstance3D" parent="RearRamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, -1.55)
+cast_shadow = 0
+mesh = SubResource("Mesh_ramp_chevron")
+
+[node name="Wheels" type="Node3D" parent="."]
+
+[node name="WheelFL" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.52, -4.85)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/WheelFL"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/WheelFL"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="WheelFR" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.52, -4.85)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/WheelFR"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/WheelFR"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="WheelRL1" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.52, 1.9)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/WheelRL1"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/WheelRL1"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="WheelRR1" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.52, 1.9)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/WheelRR1"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/WheelRR1"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="WheelRL2" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.52, 3.45)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/WheelRL2"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/WheelRL2"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="WheelRR2" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.52, 3.45)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/WheelRR2"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/WheelRR2"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="ApproachMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12.0)
+
+[node name="RampStartMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10.5)
+
+[node name="DeckStartMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 5.5)
+
+[node name="DeckCenterMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 1.0)
+
+[node name="DeckEndMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -3.5)
+
+[node name="ExitRampMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -4.7)
+
+[node name="LandingZoneMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10.0)
