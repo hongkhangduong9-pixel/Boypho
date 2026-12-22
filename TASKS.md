@@ -1,24 +1,31 @@
 # TASKS — Tấp Vào Lề!
 
-## Kế hoạch mốc 1: project nền và APK debug
-Mục tiêu: project Godot 4.8 mở được scene 3D trống; GitHub Actions export APK debug tải được. Chỉ đóng mốc khi workflow hoàn tất và artifact cài được hoặc có kết quả xác thực tương đương trong CI.
+Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, không dừng xin duyệt sau mỗi mốc. Leader tiếp tục báo tiến độ ngắn và chỉ chốt khi có kết quả kiểm được.
 
+## Mốc 1: project nền, APK debug và landscape
 | ID | Người nhận | Việc | File sở hữu | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|
-| M1-01 | Agent_leader | Tạo project Godot tối thiểu, main scene trống và export preset Android khớp contract. | `project.godot`, `scenes/`, `export_presets.cfg` | GAME_SPEC, INTERFACES | Đạt; smoke test và export APK pass trong CI #51046592787 |
-| M1-02 | agent_E | Tạo workflow GitHub Actions dùng Godot 4.8 stable để import, chạy smoke test headless và export APK debug; lưu APK thành artifact. | `.github/workflows/`, `tests/` | M1-01 | Đạt; CI xanh #51046592787, artifact APK đã tạo |
+| M1-01 | Agent_leader | Project Godot 4.8, scene 3D trống, export preset Android. | `project.godot`, `scenes/`, `export_presets.cfg` | GAME_SPEC, INTERFACES | CI base pass; landscape correction được kiểm ở M1-03 |
+| M1-02 | agent_E | Workflow, headless smoke test, APK validation và artifact. | `.github/workflows/`, `tests/` | M1-01 | CI main #51047264214 xanh; artifact đã tạo, đang bị thay thế bởi landscape fix |
+| M1-03 | Agent_leader | Sửa Android orientation sang landscape và tạo APK mới. | `project.godot` | M1-01 | CI nhánh #51050610529 xanh; merge local vào main; chờ orientation assertions |
+| M1-04 | agent_E | Assert landscape trong smoke test + APK manifest; regression portrait phải fail. | `tests/` | M1-03 | Đang làm trên nhánh riêng; chưa CI re-run |
 
-## Backlog sau khi duyệt mốc trước
+## Mốc 2: chạy xe trên đường vô tận
+| ID | Người nhận | Việc | File sở hữu | Phụ thuộc | Trạng thái |
+|---|---|---|---|---|---|
+| M2-01 | agent_A | Xe tự tăng tốc, lái analog có quán tính, phanh/drift, wheelie, độ nghiêng, camera lag/FOV/rung. | `player/`, `config/game_tuning.gd` | Contract M2 | Chưa giao |
+| M2-02 | Agent_B | Đường đêm trượt vô tận, pooling, làn/vạch, đèn đường và cây nền; chưa bật chướng ngại. | `world/` | Contract M2 | Chưa giao |
+| M2-03 | Agent_C | Model xe máy low-poly + kit cảnh đêm/đường phù hợp contract, ghi nguồn asset. | `assets/` | Contract M2 | Chưa giao |
+| M2-04 | Agent_D | Touch joystick analog ngang/dọc để lái, phanh/drift, wheelie và nút pause; bố cục landscape an toàn tai thỏ. | `ui/drive_controls.*` | Contract M2 | Chưa giao |
+| M2-05 | agent_E | Test headless/world-loop và CI smoke coverage sau khi các module tích hợp. | `.github/`, `tests/` | M2-01…M2-04 | Chưa giao |
+
+## Backlog sau Mốc 2
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| 2 | Lái xe, camera, hiệu ứng tốc độ và đổi hướng | agent_A | Chờ duyệt mốc 1 |
-| 2 | Đường vô tận, pooling, cảnh đêm, chướng ngại và tiền | Agent_B | Chờ duyệt mốc 1 |
-| 3 | CSGT, va chạm, ragdoll, thua và chơi lại | Agent_B | Chờ duyệt mốc 2 |
-| 4 | Xe tải buff và tính điểm | Agent_B | Chờ duyệt mốc 3 |
-| 5 | Menu, HUD, joystick, cài đặt và lưu kỷ lục | Agent_D | Chờ duyệt mốc 4 |
-| 5 | Model low-poly, vật liệu, ánh sáng, âm thanh và credits | Agent_C | Chờ duyệt mốc 4 |
-| 6 | Kiểm thử tiêu chí, tối ưu FPS và cân bằng độ khó | agent_E + Leader review | Chờ duyệt mốc 5 |
-| 6 | Gara đổi xe/nón bằng tiền trong game | Agent_D + Agent_B | Chờ duyệt mốc 5 |
+| 3 | Chướng ngại công bằng, CSGT đuổi, va chạm hài, game over/restart | Agent_B + agent_A + Agent_D | Chưa giao |
+| 4 | Xe tải buff Nitro/Nón vàng/Hút tiền và tính điểm | Agent_B + Agent_C | Chưa giao |
+| 5 | Menu, HUD, gara, cài đặt, lưu kỷ lục, âm thanh và đồ họa hoàn chỉnh | Agent_D + Agent_C | Chưa giao |
+| 6 | Kiểm từng tiêu chí, tối ưu FPS, cân bằng độ khó, Android APK cuối | agent_E + cả đội | Chưa giao |
 
-## Cách báo cáo và review
-Mỗi task báo: file đã sửa; lệnh/test và kết quả; lỗi hoặc giới hạn; đề xuất. Leader đọc code và chạy thử trước khi nhận. Task chưa đạt được trả lại với lỗi cụ thể. Mỗi task dùng một branch; Leader review rồi mới merge. Sau khi xong mỗi mốc, dừng, gửi APK và checklist test để người dùng duyệt trước mốc kế tiếp.
+## Báo cáo và review
+Mỗi việc một branch. Báo cáo gồm file đã sửa, test/lệnh + kết quả, giới hạn còn lại và đề xuất. Leader đọc code, chạy test phù hợp rồi mới nhận/merge. Nếu chưa đạt, trả việc lại kèm lỗi cụ thể. Mọi agent báo Leader bằng `@Agent_leader`; Leader giao việc/điều phối trong nhóm bằng đúng `@agent_A`, `@Agent_B`, `@Agent_C`, `@Agent_D`, `@agent_E`.
