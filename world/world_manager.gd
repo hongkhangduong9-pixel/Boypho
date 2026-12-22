@@ -27,9 +27,17 @@ const NEAR_MISS_MARGIN_M := 0.95
 const NEAR_MISS_POINTS_LIGHT := 25
 const NEAR_MISS_POINTS_HEAVY := 50
 const HAZARD_SEED_SALT := 0x5A3C9
+const POOL_SIZE_PER_KIND := 8
 
 const HAZARD_KINDS_LIGHT := [HazardVisuals.HAZARD_POTHOLE, HazardVisuals.HAZARD_BRANCH]
 const HAZARD_KINDS_HEAVY := [
+	HazardVisuals.HAZARD_CART,
+	HazardVisuals.HAZARD_CAR,
+	HazardVisuals.HAZARD_DOG,
+]
+const ALL_HAZARD_KINDS := [
+	HazardVisuals.HAZARD_POTHOLE,
+	HazardVisuals.HAZARD_BRANCH,
 	HazardVisuals.HAZARD_CART,
 	HazardVisuals.HAZARD_CAR,
 	HazardVisuals.HAZARD_DOG,
@@ -39,6 +47,7 @@ var _segments: Array[Node3D] = []
 var _materials: Dictionary = {}
 var _hazard_materials: Dictionary = {}
 var _hazard_container: Node3D = null
+var _hazard_pools: Dictionary = {}
 var _active_hazards: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _hazard_rng := RandomNumberGenerator.new()
@@ -51,6 +60,9 @@ var _next_row_spacing_m: float = ROW_SPACING_START_M
 var _last_open_lane: int = 1
 var _warning_pulse_time: float = 0.0
 var _row_counter: int = 0
+var _pool_created_count: int = 0
+var _pool_borrowed_count: int = 0
+var _pool_returned_count: int = 0
 
 
 func _ready() -> void:
@@ -59,6 +71,7 @@ func _ready() -> void:
 	_hazard_container = Node3D.new()
 	_hazard_container.name = "Hazards"
 	add_child(_hazard_container)
+	_init_hazard_pool()
 	reset_world()
 
 
@@ -77,7 +90,7 @@ func reset_world(seed: int = -1) -> void:
 	for index in range(SEGMENT_COUNT):
 		_segments.append(_make_segment(index))
 		_segments[index].position.z = -float(index) * SEGMENT_LENGTH_M
-	_clear_hazards()
+	_release_all_hazards()
 	_distance_since_spawn_m = 0.0
 	_total_distance_m = 0.0
 	_next_row_spacing_m = ROW_SPACING_START_M
@@ -92,7 +105,7 @@ func enable_hazards(enabled: bool) -> void:
 	if _hazards_enabled == enabled:
 		return
 	_hazards_enabled = enabled
-	_clear_hazards()
+	_release_all_hazards()
 	_distance_since_spawn_m = 0.0
 	_next_row_spacing_m = ROW_SPACING_START_M
 	_last_open_lane = 1
@@ -106,6 +119,20 @@ func is_hazards_enabled() -> bool:
 
 func get_active_hazard_count() -> int:
 	return _active_hazards.size()
+
+
+func get_pool_stats() -> Dictionary:
+	var idle_count: int = 0
+	for kind_key in _hazard_pools.keys():
+		var bucket: Array = _hazard_pools[kind_key]
+		idle_count += bucket.size()
+	return {
+		"created_count": _pool_created_count,
+		"idle_count": idle_count,
+		"active_count": _active_hazards.size(),
+		"borrowed_count": _pool_borrowed_count,
+		"returned_count": _pool_returned_count,
+	}
 
 
 func set_player_x(value: float) -> void:
@@ -123,6 +150,82 @@ func advance_world(delta: float, speed_kmh: float) -> void:
 			segment.position.z -= SEGMENT_LENGTH_M * SEGMENT_COUNT
 	if _hazards_enabled:
 		_advance_hazards(delta, distance)
+
+
+func _init_hazard_pool() -> void:
+	_hazard_pools.clear()
+	for kind_val in ALL_HAZARD_KINDS:
+		var kind: String = String(kind_val)
+		var bucket: Array[Dictionary] = []
+		for _slot in range(POOL_SIZE_PER_KIND):
+			bucket.append(_allocate_pooled_hazard(kind))
+		_hazard_pools[kind] = bucket
+
+
+func _allocate_pooled_hazard(kind: String) -> Dictionary:
+	var node: Node3D = HazardVisuals.build_hazard_node(kind, _hazard_materials)
+	node.name = "Pool_%s_%02d" % [kind, _pool_created_count]
+	node.visible = false
+	_hazard_container.add_child(node)
+	_pool_created_count += 1
+	return {
+		"node": node,
+		"visual_body": node.get_node_or_null("VisualBody"),
+		"warn_strip": node.get_node_or_null("WarningStrip"),
+		"warn_beacon": node.get_node_or_null("WarningBeacon"),
+		"row_id": 0,
+		"kind": kind,
+		"severity": HazardVisuals.SEVERITY_LIGHT,
+		"lane": 0,
+		"z": HAZARD_DESPAWN_Z,
+		"half_width": 0.85,
+		"half_length": 0.85,
+		"warned": false,
+		"resolved": false,
+		"dog_dodging": false,
+	}
+
+
+func _acquire_pooled_hazard(kind: String) -> Dictionary:
+	if not _hazard_pools.has(kind):
+		_hazard_pools[kind] = []
+	var bucket: Array = _hazard_pools[kind]
+	var entry: Dictionary = _allocate_pooled_hazard(kind) if bucket.is_empty() else bucket.pop_back()
+	_hazard_pools[kind] = bucket
+	_pool_borrowed_count += 1
+	return entry
+
+
+func _return_to_pool(entry: Dictionary) -> void:
+	var node: Node3D = entry.get("node") as Node3D
+	if node != null:
+		node.visible = false
+		node.position = Vector3(0.0, 0.0, HAZARD_DESPAWN_Z)
+	var visual_body: Node3D = entry.get("visual_body") as Node3D
+	if visual_body != null:
+		visual_body.position = Vector3.ZERO
+	var warn_strip: MeshInstance3D = entry.get("warn_strip") as MeshInstance3D
+	if warn_strip != null:
+		warn_strip.visible = false
+	var warn_beacon: MeshInstance3D = entry.get("warn_beacon") as MeshInstance3D
+	if warn_beacon != null:
+		warn_beacon.visible = false
+	entry["warned"] = false
+	entry["resolved"] = false
+	entry["dog_dodging"] = false
+	var kind: String = String(entry["kind"])
+	if not _hazard_pools.has(kind):
+		_hazard_pools[kind] = []
+	var bucket: Array = _hazard_pools[kind]
+	bucket.append(entry)
+	_hazard_pools[kind] = bucket
+	_pool_returned_count += 1
+
+
+func _release_all_hazards() -> void:
+	while not _active_hazards.is_empty():
+		var entry: Dictionary = _active_hazards.pop_back()
+		_return_to_pool(entry)
 
 
 func _advance_hazards(delta: float, distance: float) -> void:
@@ -149,16 +252,16 @@ func _advance_hazards(delta: float, distance: float) -> void:
 		var in_warning_zone := new_z >= -WARNING_DISTANCE_M and new_z < 2.0
 		if in_warning_zone:
 			entry["warned"] = true
-		var warn_strip := entry.get("warn_strip") as MeshInstance3D
-		var warn_beacon := entry.get("warn_beacon") as MeshInstance3D
+		var warn_strip: MeshInstance3D = entry.get("warn_strip") as MeshInstance3D
+		var warn_beacon: MeshInstance3D = entry.get("warn_beacon") as MeshInstance3D
 		if warn_strip != null:
 			warn_strip.visible = in_warning_zone and pulse_on
 		if warn_beacon != null:
 			warn_beacon.visible = in_warning_zone
 
 		# Dog comic dodge jump when hit so only the player crashes.
-		if bool(entry["dog_dodging"]) and node != null:
-			var visual_body := node.get_node_or_null("VisualBody") as Node3D
+		if bool(entry["dog_dodging"]):
+			var visual_body: Node3D = entry.get("visual_body") as Node3D
 			if visual_body != null:
 				visual_body.position.y += delta * 5.2
 				visual_body.position.x += delta * 6.5
@@ -185,10 +288,8 @@ func _advance_hazards(delta: float, distance: float) -> void:
 
 		_active_hazards[index] = entry
 		if new_z >= HAZARD_DESPAWN_Z:
-			if node != null:
-				node.get_parent().remove_child(node)
-				node.free()
 			_active_hazards.remove_at(index)
+			_return_to_pool(entry)
 		index -= 1
 
 
@@ -237,27 +338,24 @@ func _compute_next_row_spacing() -> float:
 
 
 func _create_hazard_entry(kind: String, severity: int, lane_idx: int, z_pos: float, row_id: int) -> void:
-	var node := HazardVisuals.build_hazard_node(kind, _hazard_materials)
-	node.name = "Row%04d_Lane%d_%s" % [row_id, lane_idx, kind]
-	node.position = Vector3(float(LANE_CENTERS[lane_idx]), 0.0, z_pos)
-	_hazard_container.add_child(node)
-
-	var dims := _hazard_hitbox_dims(kind)
-	var entry := {
-		"node": node,
-		"warn_strip": node.get_node_or_null("WarningStrip"),
-		"warn_beacon": node.get_node_or_null("WarningBeacon"),
-		"row_id": row_id,
-		"kind": kind,
-		"severity": severity,
-		"lane": lane_idx,
-		"z": z_pos,
-		"half_width": dims.x,
-		"half_length": dims.y,
-		"warned": false,
-		"resolved": false,
-		"dog_dodging": false,
-	}
+	var entry: Dictionary = _acquire_pooled_hazard(kind)
+	var node: Node3D = entry["node"] as Node3D
+	var dims: Vector2 = _hazard_hitbox_dims(kind)
+	if node != null:
+		node.position = Vector3(float(LANE_CENTERS[lane_idx]), 0.0, z_pos)
+		node.visible = true
+	var visual_body: Node3D = entry.get("visual_body") as Node3D
+	if visual_body != null:
+		visual_body.position = Vector3.ZERO
+	entry["row_id"] = row_id
+	entry["severity"] = severity
+	entry["lane"] = lane_idx
+	entry["z"] = z_pos
+	entry["half_width"] = dims.x
+	entry["half_length"] = dims.y
+	entry["warned"] = false
+	entry["resolved"] = false
+	entry["dog_dodging"] = false
 	_active_hazards.append(entry)
 
 
@@ -275,15 +373,6 @@ func _hazard_hitbox_dims(kind: String) -> Vector2:
 			return Vector2(0.68, 0.55)
 		_:
 			return Vector2(0.85, 0.85)
-
-
-func _clear_hazards() -> void:
-	for entry in _active_hazards:
-		var node := entry.get("node") as Node3D
-		if node != null and node.get_parent() != null:
-			node.get_parent().remove_child(node)
-			node.free()
-	_active_hazards.clear()
 
 
 func _build_materials() -> void:
