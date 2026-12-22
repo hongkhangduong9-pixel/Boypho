@@ -68,10 +68,16 @@ sed 's/^Number of signers: 1$/Number of signers: 2/' "$FIX/apksigner-v30-ci.txt"
   cat "$FIX/apksigner-v30-ci.txt"
   echo 'V3.1 Signer: certificate DN: CN=Release Key, O=Antigem, C=VN'
 } >"$TMP/sig-v30-rotation.txt"
-# Alias launcher exported=false (sửa từ xmltree thật của CI) -> fail check launcher.
-awk '/E: activity-alias/ { in_alias = 1 }
-     in_alias && /:exported\(0x01010010\)=true/ { sub(/=true/, "=false"); in_alias = 0 }
-     { print }' "$FIX/xmltree-ci.txt" >"$TMP/xmltree-alias-not-exported.txt"
+# Make a landscape counterpart of the real pre-fix manifest fixture by changing
+# only Godot's screenOrientation value. CI also checks a freshly exported APK.
+sed 's/screenOrientation(0x0101001e)=1/screenOrientation(0x0101001e)=0/' \
+  "$FIX/xmltree-ci.txt" >"$TMP/xmltree-landscape.txt"
+if ! grep -Eq 'screenOrientation\(0x0101001e\)=0([[:space:]]|$)' "$TMP/xmltree-landscape.txt"; then
+  echo "FAIL [fixture_landscape] không tạo được fixture screenOrientation=0" >&2
+  exit 1
+fi
+sed 's/:exported(0x01010010)=true/:exported(0x01010010)=false/' \
+  "$TMP/xmltree-landscape.txt" >"$TMP/xmltree-landscape-alias-not-exported.txt"
 
 # 4. Chạy từng ca. Đặt CASE_SIG / CASE_XMLTREE trước khi gọi để đổi fixture.
 TOTAL=0
@@ -85,7 +91,7 @@ run_check() {
   local out rc=0 errs=() line okc
   out="$(AAPT2="$TMP/aapt2" APKSIGNER="$TMP/apksigner" \
     STUB_BADGING="$FIX/badging-ci.txt" \
-    STUB_XMLTREE="${CASE_XMLTREE:-$FIX/xmltree-ci.txt}" \
+    STUB_XMLTREE="${CASE_XMLTREE:-$TMP/xmltree-landscape.txt}" \
     STUB_SIG="${CASE_SIG:-$FIX/apksigner-v30-ci.txt}" \
     bash "$VERIFY" "$TMP/app.apk" 2>&1)" || rc=$?
   CASE_SIG=""
@@ -113,45 +119,50 @@ run_check() {
   fi
 }
 
-run_check ci_v30_android_debug 0 12 \
+run_check ci_v30_android_debug_landscape 0 13 \
   "ok   ký bằng debug keystore (DN: CN=Android Debug, O=Android, C=US)" \
   "ok   có activity khởi chạy: activity-alias com.godot.game.GodotAppLauncher -> com.godot.game.GodotApp (MAIN + LAUNCHER, exported=true)" \
-  "APK VERIFY PASSED (12 kiểm tra)"
+  "ok   APK khóa màn hình ngang (android:screenOrientation=0)" \
+  "APK VERIFY PASSED (13 kiểm tra)"
 
 CASE_SIG="$FIX/apksigner-signer1.txt"
-run_check signer1_format_cu 0 12 \
+run_check signer1_format_cu 0 13 \
   "ok   ký bằng debug keystore (DN: CN=Android Debug, O=Android, C=US)" \
-  "APK VERIFY PASSED (12 kiểm tra)"
+  "APK VERIFY PASSED (13 kiểm tra)"
 
 CASE_SIG="$TMP/sig-v30-godot.txt"
-run_check v30_dn_godot 0 12 \
+run_check v30_dn_godot 0 13 \
   "ok   ký bằng debug keystore (DN: CN=Godot, OU=Godot Engine, O=Stichting Godot, C=NL)" \
-  "APK VERIFY PASSED (12 kiểm tra)"
+  "APK VERIFY PASSED (13 kiểm tra)"
 
 CASE_SIG="$TMP/sig-v30-stamp.txt"
-run_check v30_bo_source_stamp 0 12 \
+run_check v30_bo_source_stamp 0 13 \
   "ok   ký bằng debug keystore (DN: CN=Android Debug, O=Android, C=US)" \
-  "APK VERIFY PASSED (12 kiểm tra)"
+  "APK VERIFY PASSED (13 kiểm tra)"
 
 CASE_SIG="$TMP/sig-v30-release.txt"
-run_check v30_dn_release 1 11 \
+run_check v30_dn_release 1 12 \
   "FAIL không ký bằng debug keystore (số signer: 1, DN: CN=Tap Vao Le, O=Antigem, C=VN)"
 
 CASE_SIG="$TMP/sig-v30-nodn.txt"
-run_check v30_thieu_dn 1 11 \
+run_check v30_thieu_dn 1 12 \
   "FAIL không ký bằng debug keystore (số signer: 1, DN: không đọc được)"
 
 CASE_SIG="$TMP/sig-v30-twosigners.txt"
-run_check v30_hai_signer 1 11 \
+run_check v30_hai_signer 1 12 \
   "FAIL không ký bằng debug keystore (số signer: 2, DN: CN=Android Debug, O=Android, C=US | CN=Android Debug, O=Android, C=US)"
 
 CASE_SIG="$TMP/sig-v30-rotation.txt"
-run_check v30_them_v31_release 1 11 \
+run_check v30_them_v31_release 1 12 \
   "FAIL không ký bằng debug keystore (số signer: 1, DN: CN=Android Debug, O=Android, C=US | CN=Release Key, O=Antigem, C=VN)"
 
-CASE_XMLTREE="$TMP/xmltree-alias-not-exported.txt"
-run_check alias_exported_false 1 11 \
+CASE_XMLTREE="$TMP/xmltree-landscape-alias-not-exported.txt"
+run_check alias_exported_false 1 12 \
   "FAIL thiếu activity/activity-alias khởi chạy"
+
+CASE_XMLTREE="$FIX/xmltree-ci.txt"
+run_check portrait_manifest_rejected 1 12 \
+  "FAIL APK không khóa màn hình ngang (cần android:screenOrientation=0)"
 
 echo
 echo "Tổng: $TOTAL ca, lỗi: $BAD"

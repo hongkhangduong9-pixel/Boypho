@@ -83,3 +83,11 @@ Run #51042169606 trên commit `0a3d5ac` (Leader push + rerun):
 - Chưa cài thử APK lên máy thật (chưa có artifact do verify fail); làm sau khi CI xanh.
 - `#24` chưa đóng: cần run CI xanh + artifact `tap-vao-le-debug-apk` tồn tại.
 - Đề xuất: sau mốc 1 thêm cache/secret ký release, test cài đặt APK trên máy thật; giữ workflow này làm cổng kiểm tra cho các mốc sau.
+
+## 6. M1-04 follow-up — Landscape orientation
+
+- Thêm smoke assertion cho `display/window/handheld/orientation = 0` (landscape) trong `tests/smoke_test.gd`.
+- `tests/verify_apk.sh` kiểm tra `android:screenOrientation=0` trong manifest APK, ngoài launcher/package/signature hiện có.
+- `tests/test_verify_apk.sh` thêm regression: biến thể landscape pass và manifest portrait thật từ fixture cũ fail; alias `exported=false` vẫn được kiểm riêng trên fixture landscape.
+- Kiểm tra local: `bash -n tests/verify_apk.sh tests/test_verify_apk.sh` pass; regression test 10/10 pass.
+- CI run #51074363514 trên commit `d6fa985` đã PASS: headless smoke test 17 checks, regression validator 10/10, APK thật pass 13 kiểm tra gồm `android:screenOrientation=0`; artifact `tap-vao-le-debug-apk` ID `17553896103`.

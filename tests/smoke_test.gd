@@ -18,6 +18,7 @@ var _failures := 0
 func _initialize() -> void:
 	print("== Smoke test Tấp Vào Lề! (Godot %s)" % Engine.get_version_info().get("string", "?"))
 	_test_engine_version()
+	_test_landscape_setting()
 	_test_main_scene()
 	_test_export_preset()
 	if _failures == 0:
@@ -43,6 +44,12 @@ func _test_engine_version() -> void:
 	var major := int(info.get("major", 0))
 	var minor := int(info.get("minor", 0))
 	_check(major == 4 and minor == 8, "Godot 4.8 (đang chạy: %s)" % String(info.get("string", "?")))
+
+
+func _test_landscape_setting() -> void:
+	print("-- Display orientation")
+	var orientation := int(ProjectSettings.get_setting("display/window/handheld/orientation", -1))
+	_check(orientation == 0, "project orientation = landscape (0; thực tế: %d)" % orientation)
 
 
 func _test_main_scene() -> void:
