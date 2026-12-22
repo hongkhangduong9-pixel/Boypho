@@ -126,6 +126,10 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/m3_integration_test.gd
 
+      - name: M4 truck ride and buff tests
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/m4_truck_buff_test.gd
+
       - name: Regression test verify_apk.sh (không cần SDK)
         run: bash tests/test_verify_apk.sh
 

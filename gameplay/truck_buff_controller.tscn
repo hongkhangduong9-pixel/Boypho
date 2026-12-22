@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/truck_buff_controller.gd" id="1_truck_buff_controller"]
+
+[node name="TruckBuffController" type="Node"]
+script = ExtResource("1_truck_buff_controller")
