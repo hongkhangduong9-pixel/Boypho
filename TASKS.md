@@ -23,9 +23,9 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 ## Mốc 3: chướng ngại, truy đuổi và kết thúc lượt
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M3-01 | Chướng ngại 3 làn, cảnh báo, spawn công bằng, né sát nút và tín hiệu va chạm | AgentC | Đang giao song song |
-| M3-02 | CSGT áp sát theo va chạm/chạy sạch, trạng thái crash, điểm và kết thúc lượt | agentA | Đang giao song song |
-| M3-03 | HUD tốc độ/điểm/khoảng cách CSGT, game-over, chơi lại và về menu | AgentD | Đang giao song song |
+| M3-01 · #35 | Chướng ngại 3 làn, cảnh báo, spawn công bằng, né sát nút và tín hiệu va chạm | AgentC | Đang làm song song |
+| M3-02 · #34 | CSGT áp sát theo va chạm/chạy sạch, trạng thái crash, điểm và kết thúc lượt | agentA | Đang làm song song |
+| M3-03 · #33 | HUD tốc độ/điểm/khoảng cách CSGT, game-over, chơi lại và về menu | AgentD | Đang làm song song |
 | M3-04 | Tích hợp API, test full-run và APK debug | Agent_leader + agentA | Sau M3-01…M3-03 |
 
 ## Backlog sau Mốc 3
