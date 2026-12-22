@@ -108,11 +108,7 @@ func _finish_run(reason: String) -> void:
 	_player.process_mode = Node.PROCESS_MODE_DISABLED
 	_controls.set_controls_enabled(false)
 	var final_score: int = _score.finish_run()
-	var record: int = final_score
-	if _score.has_method("save_record_if_best"):
-		record = int(_score.call("save_record_if_best", final_score))
-	elif _score.has_method("get_record"):
-		record = maxi(final_score, int(_score.call("get_record")))
+	var record: int = int(_score.record)
 	_hud.show_game_over(final_score, record, reason)
 
 
