@@ -1,0 +1,290 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wallet_bg"]
+bg_color = Color(0.05, 0.1, 0.18, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.24, 0.72)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_record_bg"]
+bg_color = Color(0.05, 0.1, 0.18, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.9, 1, 0.68)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play_normal"]
+bg_color = Color(0.18, 0.84, 0.64, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play_pressed"]
+bg_color = Color(0.12, 0.68, 0.52, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sub_normal"]
+bg_color = Color(0.07, 0.13, 0.22, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.88, 0.96, 0.55)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sub_pressed"]
+bg_color = Color(0.13, 0.22, 0.34, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.9, 1, 0.95)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge_accent"]
+bg_color = Color(0.09, 0.15, 0.25, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.9, 1, 0.45)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.06, 0.12, 0.92)
+
+[node name="AccentStripTop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 4.0
+grow_horizontal = 2
+color = Color(0.24, 0.9, 1, 0.72)
+
+[node name="SafeRoot" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = 24.0
+offset_right = -36.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopRow" type="HBoxContainer" parent="SafeRoot"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 52.0
+grow_horizontal = 2
+
+[node name="TagBadge" type="PanelContainer" parent="SafeRoot/TopRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge_accent")
+
+[node name="TagMargin" type="MarginContainer" parent="SafeRoot/TopRow/TagBadge"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="TagLabel" type="Label" parent="SafeRoot/TopRow/TagBadge/TagMargin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "ĐUA ĐÊM 3D"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="SafeRoot/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatsRow" type="HBoxContainer" parent="SafeRoot/TopRow"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="WalletBadge" type="PanelContainer" parent="SafeRoot/TopRow/StatsRow"]
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_wallet_bg")
+
+[node name="WalletMargin" type="MarginContainer" parent="SafeRoot/TopRow/StatsRow/WalletBadge"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="WalletHBox" type="HBoxContainer" parent="SafeRoot/TopRow/StatsRow/WalletBadge/WalletMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="WalletTitle" type="Label" parent="SafeRoot/TopRow/StatsRow/WalletBadge/WalletMargin/WalletHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.24, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "COIN"
+vertical_alignment = 1
+
+[node name="WalletValue" type="Label" parent="SafeRoot/TopRow/StatsRow/WalletBadge/WalletMargin/WalletHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "0"
+vertical_alignment = 1
+
+[node name="RecordBadge" type="PanelContainer" parent="SafeRoot/TopRow/StatsRow"]
+custom_minimum_size = Vector2(168, 48)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_record_bg")
+
+[node name="RecordMargin" type="MarginContainer" parent="SafeRoot/TopRow/StatsRow/RecordBadge"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="RecordHBox" type="HBoxContainer" parent="SafeRoot/TopRow/StatsRow/RecordBadge/RecordMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="RecordTitle" type="Label" parent="SafeRoot/TopRow/StatsRow/RecordBadge/RecordMargin/RecordHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.9, 1, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "KỶ LỤC"
+vertical_alignment = 1
+
+[node name="RecordValue" type="Label" parent="SafeRoot/TopRow/StatsRow/RecordBadge/RecordMargin/RecordHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "0"
+vertical_alignment = 1
+
+[node name="ContentColumn" type="VBoxContainer" parent="SafeRoot"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -125.0
+offset_right = 290.0
+offset_bottom = 145.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="SafeRoot/ContentColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.99, 1, 1)
+theme_override_font_sizes/font_size = 54
+text = "TẤP VÀO LỀ!"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="SafeRoot/ContentColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.8, 0.94, 0.92)
+theme_override_font_sizes/font_size = 17
+text = "Bốc đầu vọt 200 km/h · Né CSGT trong đêm"
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="SafeRoot/ContentColumn"]
+custom_minimum_size = Vector2(360, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.03, 0.09, 0.14, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_pressed")
+text = "CHƠI NGAY"
+
+[node name="SubButtons" type="HBoxContainer" parent="SafeRoot/ContentColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="GarageButton" type="Button" parent="SafeRoot/ContentColumn/SubButtons"]
+custom_minimum_size = Vector2(168, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_sub_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sub_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sub_pressed")
+text = "GARA"
+
+[node name="SettingsButton" type="Button" parent="SafeRoot/ContentColumn/SubButtons"]
+custom_minimum_size = Vector2(168, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_sub_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sub_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sub_pressed")
+text = "CÀI ĐẶT"
+
+[node name="RecordsButton" type="Button" parent="SafeRoot/ContentColumn/SubButtons"]
+custom_minimum_size = Vector2(168, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_sub_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sub_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sub_pressed")
+text = "KỶ LỤC"
