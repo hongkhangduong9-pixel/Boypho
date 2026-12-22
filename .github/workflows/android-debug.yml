@@ -114,9 +114,17 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/m2_integration_test.gd
 
+      - name: M3 hazard pool and collision tests
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://world/test_hazards_headless.gd
+
       - name: M3 pursuit and score tests
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/m3_gameplay_test.gd
+
+      - name: M3 root integration tests
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/m3_integration_test.gd
 
       - name: Regression test verify_apk.sh (không cần SDK)
         run: bash tests/test_verify_apk.sh

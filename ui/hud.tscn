@@ -314,7 +314,7 @@ horizontal_alignment = 1
 [node name="FinalScoreValue" type="Label" parent="GameOverOverlay/CenterWrap/GameOverCard/CardMargin/CardColumn/StatsRow/ScoreBox/ScoreBoxMargin/ScoreBoxColumn"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_font_sizes = 34
+theme_override_font_sizes/font_size = 34
 text = "0"
 horizontal_alignment = 1
 
@@ -344,7 +344,7 @@ horizontal_alignment = 1
 [node name="RecordValue" type="Label" parent="GameOverOverlay/CenterWrap/GameOverCard/CardMargin/CardColumn/StatsRow/RecordBox/RecordBoxMargin/RecordBoxColumn"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_font_sizes = 34
+theme_override_font_sizes/font_size = 34
 text = "0"
 horizontal_alignment = 1
 
