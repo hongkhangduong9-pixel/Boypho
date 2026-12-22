@@ -94,7 +94,7 @@ func _add_scenery(segment: Node3D, segment_index: int) -> void:
 	for side in [-1.0, 1.0]:
 		for item_index in range(4):
 			var z := -5.0 - float(item_index) * 10.0
-			var x := side * (8.0 + _rng.randf_range(0.0, 3.0))
+			var x: float = float(side) * (8.0 + _rng.randf_range(0.0, 3.0))
 			var tree := Node3D.new()
 			tree.name = "Tree_%d_%d_%d" % [segment_index, int(side), item_index]
 			tree.position = Vector3(x, 0, z)
