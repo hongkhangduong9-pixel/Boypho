@@ -5,28 +5,35 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 ## Mốc 1: project nền, APK debug và landscape
 | ID | Người nhận | Việc | File sở hữu | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|
-| M1-01 | Agent_leader | Project Godot 4.8, scene 3D trống, export preset Android. | `project.godot`, `scenes/`, `export_presets.cfg` | GAME_SPEC, INTERFACES | Project shell hoàn tất; landscape được xác nhận tại M1-03 |
-| M1-02 | agent_E | Workflow, headless smoke test, APK validation và artifact. | `.github/workflows/`, `tests/` | M1-01 | CI main #51047264214 xanh; artifact đã tạo, đang bị thay thế bởi landscape fix |
-| M1-03 | Agent_leader | Sửa Android orientation sang landscape và tạo APK mới. | `project.godot` | M1-01 | Đã merge vào `main`; CI #51050610529 xanh |
-| M1-04 | Agent_leader | Assert landscape trong smoke test + APK manifest; regression portrait phải fail. | `tests/` | M1-03 | Commit `d6fa985` trên nhánh riêng; CI đang chạy |
+| M1-01 | Agent_leader | Project Godot 4.8 và export preset Android. | `project.godot`, `scenes/`, `export_presets.cfg` | GAME_SPEC, INTERFACES | Hoàn tất; CI xanh |
+| M1-02 | agent_E | Workflow, headless smoke test, APK validation và artifact. | `.github/workflows/`, `tests/` | M1-01 | Hoàn tất; CI/APK xanh |
+| M1-03 | Agent_leader | Sửa Android orientation sang landscape. | `project.godot` | M1-01 | Hoàn tất; CI #51050610529 xanh |
+| M1-04 | Agent_leader | Assert landscape trong smoke test/APK; regression portrait phải fail. | `tests/` | M1-03 | Hoàn tất; #51074363514 xanh, smoke 17, regression 10/10, APK 13/13 |
 
 ## Mốc 2: chạy xe trên đường vô tận
 | ID | Người nhận | Việc | File sở hữu | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|
-| M2-01 | agent_A | Xe tự tăng tốc, lái analog có quán tính, phanh/drift, wheelie, độ nghiêng, camera lag/FOV/rung. | `player/`, `config/game_tuning.gd` | Contract M2 | Merge `788c23e`, branch CI #51073303906 xanh |
-| M2-02 | Agent_B | Đường đêm trượt vô tận, pooling, làn/vạch, đèn đường và cây nền; chưa bật chướng ngại. | `world/` | Contract M2 | Merge `503b62c`, branch CI #51073303326 xanh |
-| M2-03 | Agent_C | Model xe máy low-poly + kit cảnh đêm/đường phù hợp contract, ghi nguồn asset. | `assets/` | Contract M2 | Merge `916a150`, branch CI xanh |
-| M2-04 | Agent_D | Touch joystick analog ngang/dọc để lái, phanh/drift, wheelie và nút pause; bố cục landscape an toàn tai thỏ. | `ui/drive_controls.*` | Contract M2 | Merge `916a150`, branch CI xanh |
-| M2-06 | Agent_leader | Tích hợp world, player, asset, controls vào main scene; nối tốc độ, input, pause/resume. | `core/`, `scenes/` | M2-01…M2-04 | Đang làm trên nhánh `task/M2-06-root-integration` |
-| M2-05 | Agent_leader | Test headless/world-loop, tích hợp API và CI APK sau khi module merge. | `.github/`, `tests/` | M1-04, M2-01…M2-04, M2-06 | Đã nhận thay agent_E; bắt đầu sau khi tích hợp xong |
+| M2-01 | agentA | Xe tự tăng tốc, lái analog, phanh/drift, wheelie, lean, chase camera. | `player/`, `config/game_tuning.gd` | Contract M2 | Hoàn tất; merge + CI #51073303906 xanh |
+| M2-02 | AgentB | Đường đêm vô tận, pooling, làn/vạch và cây/đèn nền. | `world/` | Contract M2 | Hoàn tất; fix kiểu `382b8f1`; CI tích hợp xanh |
+| M2-03 | AgentC | Xe low-poly và kit cảnh đêm/đường; ghi nguồn asset. | `assets/` | Contract M2 | Hoàn tất; merge + CI xanh |
+| M2-04 | AgentD | Joystick cảm ứng landscape, phanh/wheelie và pause. | `ui/drive_controls.*` | Contract M2 | Hoàn tất; merge + CI xanh |
+| M2-05 | agentA | Headless kiểm scene/API, pause, seed và road loop 100 km. | `.github/`, `tests/` | M2-01…M2-04, M2-06 | Hoàn tất; tích hợp 43/43, CI #51085912983 xanh |
+| M2-06 | Agent_leader | Ghép world/player/assets/controls; nối input, tốc độ, pause/resume. | `core/`, `scenes/` | M2-01…M2-04 | Hoàn tất trên `main` `e892f25`; CI main #51086306099 xanh; artifact 17557837819 |
 
-## Backlog sau Mốc 2
+## Mốc 3: chướng ngại, truy đuổi và kết thúc lượt
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| 3 | Chướng ngại công bằng, CSGT đuổi, va chạm hài, game over/restart | Agent_B + agent_A + Agent_D | Chưa giao |
-| 4 | Xe tải buff Nitro/Nón vàng/Hút tiền và tính điểm | Agent_B + Agent_C | Chưa giao |
-| 5 | Menu, HUD, gara, cài đặt, lưu kỷ lục, âm thanh và đồ họa hoàn chỉnh | Agent_D + Agent_C | Chưa giao |
-| 6 | Kiểm từng tiêu chí, tối ưu FPS, cân bằng độ khó, Android APK cuối | agent_E + cả đội | Chưa giao |
+| M3-01 | Chướng ngại 3 làn, cảnh báo, spawn công bằng, né sát nút và tín hiệu va chạm | AgentC | Đang giao song song |
+| M3-02 | CSGT áp sát theo va chạm/chạy sạch, trạng thái crash, điểm và kết thúc lượt | agentA | Đang giao song song |
+| M3-03 | HUD tốc độ/điểm/khoảng cách CSGT, game-over, chơi lại và về menu | AgentD | Đang giao song song |
+| M3-04 | Tích hợp API, test full-run và APK debug | Agent_leader + agentA | Sau M3-01…M3-03 |
+
+## Backlog sau Mốc 3
+| Mốc | Việc | Người phụ trách | Trạng thái |
+|---|---|---|---|
+| 4 | Xe tải buff Nitro/Nón vàng/Hút tiền và tính điểm | AgentC + agentA | Chưa giao |
+| 5 | Menu, gara, cài đặt, lưu kỷ lục, âm thanh và đồ họa hoàn chỉnh | AgentD + AgentC | Chưa giao |
+| 6 | Kiểm tiêu chí, tối ưu FPS, cân bằng độ khó, APK cuối | Agent_leader + agentA + AgentC + AgentD | Chưa giao |
 
 ## Báo cáo và review
-Mỗi việc một branch. Báo cáo gồm file đã sửa, test/lệnh + kết quả, giới hạn còn lại và đề xuất. Leader đọc code, chạy test phù hợp rồi mới nhận/merge. Nếu chưa đạt, trả việc lại kèm lỗi cụ thể. Mọi agent báo Leader bằng `@Agent_leader`; Leader giao việc/điều phối trong nhóm bằng đúng `@agent_A`, `@agent_B`, `@agent_C`, `@agent_D`, `@agent_E`.
+Mỗi việc một branch. Báo cáo gồm file, test/kết quả và giới hạn. Leader review, chạy CI và merge. Giao các việc độc lập song song; nếu agent hết quota thì chuyển việc cho agent còn hoạt động. Mention theo đúng `rules.md`.

@@ -1,5 +1,5 @@
 # Quy tắc gọi agent
 
-- Khi nhắc agent, ghi đúng mention đầy đủ: `@agent_A`, `@agent_B`, `@agent_C`, `@agent_D`, hoặc `@agent_E`. Không dùng `@agent` chung chung vì trùng nhiều người.
-- Agent báo cáo khi hoàn tất bằng cách nhắc `@Agent_leader`.
-- Leader giao việc hoặc gọi agent tiếp theo bằng mention đầy đủ tương ứng với người nhận.
+- Dùng đúng tên đang có trong team: `@agentA`, `@AgentB`, `@AgentC`, `@AgentD`.
+- Agent đã hoàn tất phải báo `@Agent_leader`; Leader giao hoặc chuyển việc bằng mention đầy đủ của người nhận.
+- Không dùng `@agent` chung chung vì mention có thể trùng. Tài khoản kiểm thử hiện vẫn hiển thị `agent_E` trong danh bạ và đang hết quota; không giao việc mới cho tài khoản này.

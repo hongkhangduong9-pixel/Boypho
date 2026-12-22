@@ -6,11 +6,11 @@
 - Leader sở hữu `project.godot`, `scenes/`, `core/`, `CREDITS.md` và tích hợp module.
 
 ## Sở hữu thư mục
-- agent_A: `player/` và `config/game_tuning.gd` — vật lý/điều khiển xe, camera, tham số lái.
-- Agent_B: `world/`, `gameplay/` — đường/chướng ngại, CSGT, va chạm, buff và điểm.
-- Agent_C: `assets/` — model, vật liệu, ánh sáng, âm thanh; ghi rõ nguồn trong báo cáo để Leader cập nhật `CREDITS.md`.
-- Agent_D: `ui/` — touch controls, HUD, menu, cài đặt.
-- agent_E: `.github/`, `tests/` — CI, export Android và kiểm tra tự động.
+- agentA: `player/`, `config/game_tuning.gd`, `gameplay/` — xe, truy đuổi, va chạm, điểm.
+- AgentB: `world/`, `gameplay/` — thế giới và gameplay (hiện hết quota; không giao việc mới đến khi sẵn sàng).
+- AgentC: `assets/`, `world/` — art kit và hệ thống chướng ngại.
+- AgentD: `ui/` — touch controls, HUD, menu, cài đặt.
+- agent_E: `.github/`, `tests/` — CI, export Android, QA (đang hết quota; QA M2 đã được agentA tiếp quản).
 - Chỉ sửa file trong thư mục sở hữu. Muốn đổi contract thì báo Leader trước; Leader sửa file chung và báo cả đội.
 
 ## Contract chung cho Mốc 2
@@ -23,9 +23,12 @@
 - Tuning chung đọc từ `config/game_tuning.gd`: tốc độ đầu/cuối, gia tốc, nhạy lái, kích thước làn/đoạn đường, FOV và độ nghiêng. Mốc 2 chưa bật chướng ngại.
 
 ## Contract các mốc sau
-- `gameplay/pursuit_controller.tscn`: root `PursuitController` (`Node`). Hàm: `reset_run()`, `report_hit(severity: int)`, `report_clean_time(seconds: float)`. Signal: `caught`.
-- `gameplay/run_score.gd`: `start_run()`, `add_distance(meters: float)`, `add_coins(amount: int)`, `add_near_miss(points: int)`, `add_flight_distance(meters: float)`, `finish_run()`.
-- `ui/hud.tscn`: root `HUD` (`CanvasLayer`). Signals: `pause_requested`, `restart_requested`, `menu_requested`. Hàm: `set_speed(value: float)`, `set_pursuit_distance(value: float)`, `show_game_over(score: int, record: int)`.
+- `world/world_manager.tscn`: thêm `enable_hazards(enabled: bool)` và `set_player_x(value: float)`; không đọc PlayerController trực tiếp. `obstacle_hit(severity: int)` dùng 1 cho va nhẹ, 2 cho va nặng; `near_miss(points: int)` chỉ phát khi chướng ngại vượt qua sát người chơi. Cảnh báo tối thiểu 1 giây ở tốc độ tối đa; mỗi hàng spawn luôn còn ít nhất một làn thoát.
+- `gameplay/pursuit_controller.tscn`: root `PursuitController` (`Node`). Hàm `reset_run()`, `report_hit(severity: int)`, `report_clean_time(seconds: float)`; signals `distance_changed(normalized_gap: float)` trong [0,1], `caught` (CSGT bắt kịp) và `hard_crash` (va nặng). Va nhẹ làm CSGT áp sát, chạy sạch giúp tăng khoảng cách, chạm 0 thì caught.
+- `gameplay/run_score.gd`: root `RunScore` (`Node`); hàm `start_run()`, `add_distance(meters: float)`, `add_coins(amount: int)`, `add_near_miss(points: int)`, `add_flight_distance(meters: float)`, `finish_run() -> int`; signal `score_changed(score: int)`.
+- `ui/hud.tscn`: root `HUD` (`CanvasLayer`). Signals `pause_requested`, `restart_requested`. Hàm `set_speed(value: float)`, `set_pursuit_distance(value: float)` (normalized 0..1), `set_score(value: int)`, `show_game_over(score: int, record: int, reason: String)`.
+- Restart về cùng một run scene dưới 2 giây: reset player/world/pursuit/score và ẩn game-over overlay; không reload project hoặc đổi scene để tránh mất input state.
+- `core/game_root.gd` nối `PlayerController.state_changed` tới `WorldManager.set_player_x`, điểm quãng đường, tốc độ HUD; nối va chạm/né sát từ WorldManager tới PursuitController/RunScore; khi `caught` hoặc `hard_crash`, dừng điều khiển và gọi HUD game-over.
 - `ui/main_menu.tscn`: root `MainMenu` (`Control`). Signals: `play_requested`, `garage_requested`, `settings_requested`, `records_requested`.
 
 ## Mốc 1 acceptance interface
