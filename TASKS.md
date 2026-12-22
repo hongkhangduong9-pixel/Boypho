@@ -51,8 +51,17 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 | M6-02 · #43 | Visual CSGT low-poly để nhìn thấy trong chase view, không dùng phù hiệu thật | AgentC | Asset `fb3447d` + GameRoot chase placement tích hợp; CI #51126767815 xanh; cần xác nhận khung hình trên máy |
 | M6-03 · #44 | Wind streak/blur nhẹ theo tốc độ, không che joystick hay HUD | AgentD | Hoàn tất `a857462`; CI #51126767815 xanh |
 | M6-04 · #42 | Đèn đường hai bên và hazard warning nhỏ, trong hơn, có pulse animation | AgentC | Hoàn tất `6c3a265`, merge `d680cce`; CI #51129119308 xanh, APK verify 13/13 |
-| M6-05 | Tích hợp chase visual, speed/camera/wind/lamps/warnings và APK để playtest | Agent_leader + AgentA + AgentC + AgentD | Tích hợp trên `main` `d680cce`; CI #51129119308 xanh, M6 QA #46 đang tiếp tục với AgentA |
-| M6-06 · #46 | QA regression cho feedback M6, magnet và M5 profile/UI | AgentA (chuyển từ Agent_E do hết quota) | Đang làm |
+| M6-05 | Tích hợp chase visual, speed/camera/wind/lamps/warnings và APK để playtest | Agent_leader + AgentA + AgentC + AgentD | Hoàn tất trên `main` `54d1f19`; CI #51133081201 xanh; M6 QA 31/31 và APK 13/13 |
+| M6-06 · #46 | QA regression cho feedback M6, magnet và M5 profile/UI | AgentA | Hoàn tất `80f466a`, merge `54d1f19`; CI #51133081201 xanh, 31/31 |
 
 ## Báo cáo và review
 Mỗi việc một branch. Báo cáo gồm file, test/kết quả và giới hạn. Leader review, chạy CI và merge. Giao các việc độc lập song song; nếu agent hết quota thì chuyển việc cho agent còn hoạt động. Mention theo đúng `rules.md`.
+
+
+## Mốc 7: nâng đồ họa chướng ngại và stunt gameplay theo playtest
+| Mốc | Việc | Người phụ trách | Trạng thái |
+|---|---|---|---|
+| M7-01 | Làm lại visual chướng ngại, thêm dốc flip/airtime, vùng đáp an toàn và giảm coin thành nhóm thưa | AgentC | Đã giao; contract trong `INTERFACES.md` |
+| M7-02 | CSGT bám có độ trễ, nâng camera, stunt/backflip, slow-motion và payout coin theo điểm | AgentA | Đã giao; contract trong `INTERFACES.md` |
+| M7-03 | Pose rider/xe khi bay, chỉ báo stunt và coin thưởng trên HUD | AgentD | Đã giao; contract trong `INTERFACES.md` |
+| M7-04 | Headless QA tích hợp obstacle/ramp/landing, police lag, trick/score/wallet payout, reset/pause và APK | Agent_E | Chờ M7-01…03; bắt đầu sau khi Leader ghép |

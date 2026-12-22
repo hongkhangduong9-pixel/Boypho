@@ -56,3 +56,13 @@
 - `project.godot` points at `res://scenes/main.tscn` and sets `display/window/handheld/orientation=0` (landscape).
 - Main scene loads as a minimal 3D scene on Godot 4.8 stable.
 - Android debug export preset and workflow agree on artifact path/name; CI checks scene, landscape manifest, package, ABI and debug signature.
+
+
+## Contract Mốc 7 — stunt ramps, delayed chase và polish
+- `world/world_manager.gd` phát `ramp_launched(ramp_kind: StringName, airtime_s: float, landing_clearance_m: float)` đúng một lần khi người chơi chạm dốc đúng làn. Dùng `&"flip"` cho dốc thấp và `&"airtime"` cho dốc cao. World giữ vùng đáp sạch ít nhất bằng `landing_clearance_m`; không spawn hazard trong vùng này. Coins vẫn dùng pool nhưng chỉ spawn thưa (một nhóm tối đa 2 coin mỗi khoảng 150–180 m), giữ magnet hoạt động.
+- Coin pickup chỉ cộng điểm run, không cộng ví ngay. Khi kết thúc run, `core/game_root.gd` cộng `floor(final_score / 100)` coin vào `PlayerProfile` đúng một lần. Không cộng payout khi restart/menu hoặc gọi finish lặp.
+- `player/player_controller.gd` thêm `start_ramp_flight(ramp_kind: StringName, airtime_s: float)`, `airborne: bool`, signal `stunt_state_changed(airborne: bool, flight_progress: float, backflip_progress: float)` và signal `stunt_landed(flight_distance_m: float, trick_points: int)`. Giữ nguyên API lái hiện có. Khi đang bay, giữ action axis dương để xoay backflip; chỉ cộng điểm vòng quay hoàn chỉnh sau khi tiếp đất.
+- `core/game_root.gd` nối event dốc với PlayerController, RunScore và HUD. Khi bay, vào slow-motion (giữ thời gian vừa đủ cho pose), zoom camera gần; khi hạ cánh, game-over, pause hay restart phải khôi phục time scale và camera. `RunScore.add_stunt_points(points: int)` cộng điểm trick.
+- Police chase visual đi sau với độ trễ có chủ đích cho cả lái ngang và tốc độ; không khóa cứng vào vị trí/tốc độ người chơi. Giữ CSGT trong frustum và không che xe. Nâng camera player từ tuning hiện tại một ít (khoảng +0.3 m), giữ đường/obstacle trong tầm nhìn.
+- `assets/motorcycle/motorcycle_visual.gd` có hook `set_stunt_pose(airborne: bool, backflip_progress: float, style_amount: float)` để rider/xe tạo pose; `ui/hud.gd` có `set_stunt_state(airborne: bool, flight_progress: float, backflip_progress: float, trick_points: int)` và `set_run_reward_coins(amount: int)`. Các hook chỉ trình bày trạng thái, gameplay vẫn thuộc PlayerController/GameRoot.
+- Toàn bộ bổ sung giữ object pooling, không thêm Light3D động, chạy được trên Android tầm trung.

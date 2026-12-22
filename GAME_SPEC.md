@@ -23,17 +23,25 @@ Endless runner 3D, góc nhìn thứ 3, camera bám sau xe, chơi màn hình ngan
 - Chó chạy ngang, báo trước bằng tiếng sủa. Đụng chó thì chó nhảy né kịp, chỉ người chơi văng.
 - Thêm: ổ gà (nảy xe), vũng nước (trơn), xe hủ tiếu gõ đậu lấn đường.
 - Luật công bằng: lúc nào cũng còn ít nhất một đường thoát.
+- Làm mới chướng ngại để silhouette, màu và phản ứng khi né/va chạm đọc rõ ngay trong một nhịp nhìn; giữ low-poly gọn cho Android.
 
 ### CSGT đuổi
 
 - Có thanh khoảng cách. Quẹt cành cây, sụp ổ gà là va nhẹ: loạng choạng, mất tốc, CSGT áp sát; chạy sạch một lúc thì nới ra.
 - Bị bắt kịp: hiện “TẤP VÀO LỀ!” và thua. Tông xe hoặc chó là va mạnh: văng khỏi xe và thua.
+- CSGT ở trong khung hình nhưng không dính sát xe: lệch lái và thay đổi tốc độ trễ sau người chơi một nhịp, rồi tăng/giảm tốc để bám lại. Camera nâng cao hơn hiện tại một chút.
 
 ### Buff xe tải
 
 - Thỉnh thoảng có xe tải hạ dốc sau đuôi. Phóng lên, giữ thẳng khoảng 3 giây trên thùng thì nhận buff rồi bay qua đầu xe. Lệch lái thì rớt, mất buff nhưng không chết.
 - Khi ở trên thùng, hãm tốc độ tương đối giữa xe máy và xe tải để đủ 3 giây, cảnh vật vẫn trôi nhanh.
 - Buff ngẫu nhiên: Nitro 5 giây (bất tử, húc bay chướng ngại), Nón vàng (đỡ 1 cú), Hút tiền.
+
+### Dốc biểu diễn và bay
+
+- Rải dốc thấp để thực hiện backflip và dốc cao cho thời gian bay dài hơn; chạm dốc đúng làn mới phóng.
+- Trên không, giữ joystick hành động lên để xoay backflip; lái trái/phải tạo dáng. Mỗi vòng hoàn chỉnh cộng điểm khi tiếp đất an toàn.
+- Khi bay, camera tiến gần và game vào slow-motion; khi tiếp đất hoặc kết thúc run phải trả camera/tốc độ thời gian về bình thường. Không đặt chướng ngại trong vùng đáp.
 
 ### Va chạm hài
 
@@ -42,7 +50,7 @@ Endless runner 3D, góc nhìn thứ 3, camera bám sau xe, chơi màn hình ngan
 
 ### Điểm và menu
 
-- Điểm = quãng đường + né sát nút (combo) + tiền nhặt + độ văng xa. Lưu kỷ lục trên máy.
+- Điểm = quãng đường + né sát nút (combo) + tiền nhặt hiếm + độ văng xa + stunt. Coin trên đường thưa, không tạo dải dày. Sau run, coin vào ví được tính bằng `floor(score / 100)`; nhặt coin giữa đường không cộng ví tức thời. Lưu kỷ lục trên máy.
 - Menu chính: Chơi, Gara (đổi xe và nón bằng tiền trong game), Cài đặt, Kỷ lục.
 - Cài đặt: âm lượng, độ nhạy và vị trí joystick, đồ họa thấp/cao.
 - Trong trận có tạm dừng. Màn thua: điểm, kỷ lục, nút “Chơi lại” thật to, về menu.
