@@ -1,0 +1,502 @@
+[gd_scene load_steps=59 format=3]
+
+[ext_resource type="Script" path="res://assets/motorcycle/motorcycle_visual.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/materials/headlight_beam_mat.tres" id="2_beam"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_tire"]
+albedo_color = Color(0.085, 0.09, 0.11, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_rim"]
+albedo_color = Color(0.24, 0.27, 0.34, 1)
+metallic = 0.72
+roughness = 0.34
+
+[sub_resource type="StandardMaterial3D" id="Mat_chrome"]
+albedo_color = Color(0.68, 0.73, 0.82, 1)
+metallic = 0.85
+roughness = 0.22
+
+[sub_resource type="StandardMaterial3D" id="Mat_body_red"]
+albedo_color = Color(0.91, 0.24, 0.18, 1)
+metallic = 0.3
+roughness = 0.26
+
+[sub_resource type="StandardMaterial3D" id="Mat_frame_dark"]
+albedo_color = Color(0.14, 0.16, 0.21, 1)
+metallic = 0.45
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="Mat_seat"]
+albedo_color = Color(0.11, 0.12, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_headlight"]
+shading_mode = 0
+albedo_color = Color(1, 0.97, 0.84, 1)
+emission_enabled = true
+emission = Color(1, 0.95, 0.76, 1)
+emission_energy_multiplier = 3.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_taillight"]
+shading_mode = 0
+albedo_color = Color(1, 0.14, 0.14, 1)
+emission_enabled = true
+emission = Color(1, 0.1, 0.1, 1)
+emission_energy_multiplier = 3.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_blinker"]
+shading_mode = 0
+albedo_color = Color(1, 0.64, 0.16, 1)
+emission_enabled = true
+emission = Color(1, 0.58, 0.12, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_plate"]
+albedo_color = Color(0.94, 0.92, 0.84, 1)
+roughness = 0.68
+
+[sub_resource type="StandardMaterial3D" id="Mat_jacket"]
+albedo_color = Color(0.11, 0.66, 0.77, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Mat_stripe_white"]
+albedo_color = Color(0.93, 0.95, 0.98, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_jeans"]
+albedo_color = Color(0.115, 0.145, 0.225, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.84, 0.64, 0.49, 1)
+roughness = 0.76
+
+[sub_resource type="StandardMaterial3D" id="Mat_helmet"]
+albedo_color = Color(0.95, 0.76, 0.18, 1)
+metallic = 0.18
+roughness = 0.24
+
+[sub_resource type="StandardMaterial3D" id="Mat_visor"]
+albedo_color = Color(0.08, 0.11, 0.16, 1)
+metallic = 0.65
+roughness = 0.15
+
+[sub_resource type="StandardMaterial3D" id="Mat_sandal"]
+albedo_color = Color(0.94, 0.8, 0.24, 1)
+roughness = 0.75
+
+[sub_resource type="CylinderMesh" id="Mesh_rear_tire"]
+material = SubResource("Mat_tire")
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.14
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_rear_rim"]
+material = SubResource("Mat_rim")
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.15
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Mesh_front_tire"]
+material = SubResource("Mat_tire")
+top_radius = 0.29
+bottom_radius = 0.29
+height = 0.11
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_front_rim"]
+material = SubResource("Mat_rim")
+top_radius = 0.185
+bottom_radius = 0.185
+height = 0.12
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Mesh_brake_disc"]
+material = SubResource("Mat_chrome")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.018
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="Mesh_frame_core"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.22, 0.34, 0.96)
+
+[sub_resource type="BoxMesh" id="Mesh_engine"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.28, 0.28, 0.42)
+
+[sub_resource type="BoxMesh" id="Mesh_crank_cover"]
+material = SubResource("Mat_chrome")
+size = Vector3(0.31, 0.16, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_body_main"]
+material = SubResource("Mat_body_red")
+size = Vector3(0.3, 0.26, 0.72)
+
+[sub_resource type="BoxMesh" id="Mesh_body_wing"]
+material = SubResource("Mat_body_red")
+size = Vector3(0.4, 0.22, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh_tail_fairing"]
+material = SubResource("Mat_body_red")
+size = Vector3(0.28, 0.16, 0.56)
+
+[sub_resource type="BoxMesh" id="Mesh_seat"]
+material = SubResource("Mat_seat")
+size = Vector3(0.26, 0.12, 0.78)
+
+[sub_resource type="BoxMesh" id="Mesh_swingarm"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.24, 0.08, 0.52)
+
+[sub_resource type="CylinderMesh" id="Mesh_exhaust"]
+material = SubResource("Mat_chrome")
+top_radius = 0.055
+bottom_radius = 0.042
+height = 0.78
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="Mesh_exhaust_tip"]
+material = SubResource("Mat_tire")
+top_radius = 0.036
+bottom_radius = 0.036
+height = 0.08
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Mesh_rear_fender"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.18, 0.24, 0.06)
+
+[sub_resource type="BoxMesh" id="Mesh_plate"]
+material = SubResource("Mat_plate")
+size = Vector3(0.18, 0.13, 0.018)
+
+[sub_resource type="BoxMesh" id="Mesh_taillight"]
+material = SubResource("Mat_taillight")
+size = Vector3(0.22, 0.075, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh_blinker"]
+material = SubResource("Mat_blinker")
+size = Vector3(0.055, 0.04, 0.035)
+
+[sub_resource type="CylinderMesh" id="Mesh_fork_tube"]
+material = SubResource("Mat_chrome")
+top_radius = 0.024
+bottom_radius = 0.024
+height = 0.66
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Mesh_front_fender"]
+material = SubResource("Mat_body_red")
+size = Vector3(0.16, 0.07, 0.44)
+
+[sub_resource type="BoxMesh" id="Mesh_head_cowl"]
+material = SubResource("Mat_body_red")
+size = Vector3(0.32, 0.24, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_headlight"]
+material = SubResource("Mat_headlight")
+size = Vector3(0.2, 0.11, 0.05)
+
+[sub_resource type="CylinderMesh" id="Mesh_headlight_beam"]
+material = ExtResource("2_beam")
+top_radius = 0.16
+bottom_radius = 1.65
+height = 7.5
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="Mesh_handlebar"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.76, 0.042, 0.042)
+
+[sub_resource type="CylinderMesh" id="Mesh_grip"]
+material = SubResource("Mat_tire")
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.14
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Mesh_mirror_stalk"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.022, 0.14, 0.022)
+
+[sub_resource type="BoxMesh" id="Mesh_mirror_head"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.11, 0.065, 0.028)
+
+[sub_resource type="BoxMesh" id="Mesh_torso"]
+material = SubResource("Mat_jacket")
+size = Vector3(0.36, 0.48, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_torso_stripe"]
+material = SubResource("Mat_stripe_white")
+size = Vector3(0.11, 0.49, 0.23)
+
+[sub_resource type="BoxMesh" id="Mesh_arm"]
+material = SubResource("Mat_jacket")
+size = Vector3(0.11, 0.11, 0.5)
+
+[sub_resource type="BoxMesh" id="Mesh_hand"]
+material = SubResource("Mat_skin")
+size = Vector3(0.075, 0.075, 0.085)
+
+[sub_resource type="BoxMesh" id="Mesh_hips"]
+material = SubResource("Mat_jeans")
+size = Vector3(0.34, 0.18, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_thigh"]
+material = SubResource("Mat_jeans")
+size = Vector3(0.135, 0.14, 0.42)
+
+[sub_resource type="BoxMesh" id="Mesh_shin"]
+material = SubResource("Mat_jeans")
+size = Vector3(0.115, 0.36, 0.125)
+
+[sub_resource type="BoxMesh" id="Mesh_sandal"]
+material = SubResource("Mat_sandal")
+size = Vector3(0.11, 0.055, 0.24)
+
+[sub_resource type="SphereMesh" id="Mesh_helmet"]
+material = SubResource("Mat_helmet")
+radius = 0.165
+height = 0.32
+radial_segments = 12
+rings = 8
+
+[sub_resource type="BoxMesh" id="Mesh_helmet_stripe"]
+material = SubResource("Mat_stripe_white")
+size = Vector3(0.06, 0.05, 0.31)
+
+[sub_resource type="BoxMesh" id="Mesh_visor"]
+material = SubResource("Mat_visor")
+size = Vector3(0.24, 0.1, 0.07)
+
+[node name="MotorcycleVisual" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Chassis" type="Node3D" parent="."]
+
+[node name="RearWheel" type="Node3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.66)
+
+[node name="Tire" type="MeshInstance3D" parent="Chassis/RearWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rear_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Chassis/RearWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rear_rim")
+
+[node name="BrakeDisc" type="MeshInstance3D" parent="Chassis/RearWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.072, 0, 0)
+mesh = SubResource("Mesh_brake_disc")
+
+[node name="FrameCore" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.99, -0.14, 0, 0.14, 0.99, 0, 0.54, 0.02)
+mesh = SubResource("Mesh_frame_core")
+
+[node name="EngineBlock" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, -0.02)
+mesh = SubResource("Mesh_engine")
+
+[node name="CrankCover" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0.04)
+mesh = SubResource("Mesh_crank_cover")
+
+[node name="BodyMain" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.985, 0.174, 0, -0.174, 0.985, 0, 0.62, -0.12)
+mesh = SubResource("Mesh_body_main")
+
+[node name="BodyWing" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.978, -0.208, 0, 0.208, 0.978, 0, 0.58, -0.24)
+mesh = SubResource("Mesh_body_wing")
+
+[node name="TailFairing" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 0.72, 0.62)
+mesh = SubResource("Mesh_tail_fairing")
+
+[node name="Seat" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.994, 0.105, 0, -0.105, 0.994, 0, 0.79, 0.24)
+mesh = SubResource("Mesh_seat")
+
+[node name="Swingarm" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.996, -0.087, 0, 0.087, 0.996, 0, 0.31, 0.42)
+mesh = SubResource("Mesh_swingarm")
+
+[node name="Exhaust" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.276, -0.961, 0, 0.961, 0.276, 0.215, 0.37, 0.46)
+mesh = SubResource("Mesh_exhaust")
+
+[node name="ExhaustTip" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.276, -0.961, 0, 0.961, 0.276, 0.215, 0.48, 0.85)
+mesh = SubResource("Mesh_exhaust_tip")
+
+[node name="RearFender" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.899, 0.438, 0, -0.438, 0.899, 0, 0.6, 0.9)
+mesh = SubResource("Mesh_rear_fender")
+
+[node name="LicensePlate" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 0.899, 0.438, 0, -0.438, 0.899, 0, 0.59, 0.94)
+mesh = SubResource("Mesh_plate")
+
+[node name="Taillight" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.77, 0.91)
+mesh = SubResource("Mesh_taillight")
+
+[node name="BlinkerLeft" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.73, 0.9)
+mesh = SubResource("Mesh_blinker")
+
+[node name="BlinkerRight" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.73, 0.9)
+mesh = SubResource("Mesh_blinker")
+
+[node name="FrontForkAssembly" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+
+[node name="FrontWheel" type="Node3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, -0.18)
+
+[node name="Tire" type="MeshInstance3D" parent="FrontForkAssembly/FrontWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_front_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="FrontForkAssembly/FrontWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_front_rim")
+
+[node name="BrakeDisc" type="MeshInstance3D" parent="FrontForkAssembly/FrontWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.058, 0, 0)
+mesh = SubResource("Mesh_brake_disc")
+
+[node name="ForkLeft" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 0.92, -0.391, 0, 0.391, 0.92, -0.095, 0.59, -0.05)
+mesh = SubResource("Mesh_fork_tube")
+
+[node name="ForkRight" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 0.92, -0.391, 0, 0.391, 0.92, 0.095, 0.59, -0.05)
+mesh = SubResource("Mesh_fork_tube")
+
+[node name="FrontFender" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 0.996, -0.087, 0, 0.087, 0.996, 0, 0.61, -0.17)
+mesh = SubResource("Mesh_front_fender")
+
+[node name="HeadCowl" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 0.966, -0.259, 0, 0.259, 0.966, 0, 0.91, -0.02)
+mesh = SubResource("Mesh_head_cowl")
+
+[node name="Headlight" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.15)
+mesh = SubResource("Mesh_headlight")
+
+[node name="HeadlightBeam" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 0.12, -0.993, 0, 0.993, 0.12, 0, 0.45, -3.88)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight_beam")
+
+[node name="Handlebar" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.97, 0.07)
+mesh = SubResource("Mesh_handlebar")
+
+[node name="GripLeft" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.34, 0.97, 0.07)
+mesh = SubResource("Mesh_grip")
+
+[node name="GripRight" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.34, 0.97, 0.07)
+mesh = SubResource("Mesh_grip")
+
+[node name="MirrorStalkLeft" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(0.94, 0.342, 0, -0.342, 0.94, 0, 0, 0, 1, -0.25, 1.04, 0.05)
+mesh = SubResource("Mesh_mirror_stalk")
+
+[node name="MirrorHeadLeft" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.11, 0.05)
+mesh = SubResource("Mesh_mirror_head")
+
+[node name="MirrorStalkRight" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(0.94, -0.342, 0, 0.342, 0.94, 0, 0, 0, 1, 0.25, 1.04, 0.05)
+mesh = SubResource("Mesh_mirror_stalk")
+
+[node name="MirrorHeadRight" type="MeshInstance3D" parent="FrontForkAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.11, 0.05)
+mesh = SubResource("Mesh_mirror_head")
+
+[node name="Rider" type="Node3D" parent="."]
+
+[node name="Hips" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0.22)
+mesh = SubResource("Mesh_hips")
+
+[node name="Torso" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.342, 0, -0.342, 0.94, 0, 1.15, 0.1)
+mesh = SubResource("Mesh_torso")
+
+[node name="TorsoStripe" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.342, 0, -0.342, 0.94, 0, 1.15, 0.1)
+mesh = SubResource("Mesh_torso_stripe")
+
+[node name="ArmLeft" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(0.96, -0.1, 0.26, 0.08, 0.99, 0.1, -0.27, -0.08, 0.96, -0.26, 1.11, -0.18)
+mesh = SubResource("Mesh_arm")
+
+[node name="ArmRight" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(0.96, 0.1, -0.26, -0.08, 0.99, 0.1, 0.27, -0.08, 0.96, 0.26, 1.11, -0.18)
+mesh = SubResource("Mesh_arm")
+
+[node name="HandLeft" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 0.99, -0.41)
+mesh = SubResource("Mesh_hand")
+
+[node name="HandRight" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33, 0.99, -0.41)
+mesh = SubResource("Mesh_hand")
+
+[node name="ThighLeft" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.92, -0.391, 0, 0.391, 0.92, -0.17, 0.74, 0.04)
+mesh = SubResource("Mesh_thigh")
+
+[node name="ThighRight" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.92, -0.391, 0, 0.391, 0.92, 0.17, 0.74, 0.04)
+mesh = SubResource("Mesh_thigh")
+
+[node name="ShinLeft" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.985, 0.174, 0, -0.174, 0.985, -0.19, 0.46, -0.04)
+mesh = SubResource("Mesh_shin")
+
+[node name="ShinRight" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.985, 0.174, 0, -0.174, 0.985, 0.19, 0.46, -0.04)
+mesh = SubResource("Mesh_shin")
+
+[node name="SandalLeft" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.28, -0.07)
+mesh = SubResource("Mesh_sandal")
+
+[node name="SandalRight" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19, 0.28, -0.07)
+mesh = SubResource("Mesh_sandal")
+
+[node name="Helmet" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, -0.03)
+mesh = SubResource("Mesh_helmet")
+
+[node name="HelmetStripe" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, -0.03)
+mesh = SubResource("Mesh_helmet_stripe")
+
+[node name="Visor" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.985, -0.174, 0, 0.174, 0.985, 0, 1.48, -0.17)
+mesh = SubResource("Mesh_visor")
+
+[node name="TaillightAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.77, 0.94)
+
+[node name="RearWheelAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.66)
+
+[node name="FrontWheelAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.68)

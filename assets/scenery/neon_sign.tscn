@@ -1,0 +1,77 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/sign_frame_mat.tres" id="1_frame"]
+[ext_resource type="Material" path="res://assets/materials/neon_cyan_mat.tres" id="2_cyan"]
+[ext_resource type="Material" path="res://assets/materials/neon_magenta_mat.tres" id="3_magenta"]
+[ext_resource type="Material" path="res://assets/materials/neon_coral_mat.tres" id="4_coral"]
+
+[sub_resource type="CylinderMesh" id="Mesh_post"]
+material = ExtResource("1_frame")
+top_radius = 0.08
+bottom_radius = 0.1
+height = 4.6
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Mesh_panel"]
+material = ExtResource("1_frame")
+size = Vector3(2.8, 1.5, 0.16)
+
+[sub_resource type="BoxMesh" id="Mesh_border_h"]
+material = ExtResource("2_cyan")
+size = Vector3(2.92, 0.085, 0.2)
+
+[sub_resource type="BoxMesh" id="Mesh_border_v"]
+material = ExtResource("2_cyan")
+size = Vector3(0.085, 1.62, 0.2)
+
+[sub_resource type="BoxMesh" id="Mesh_bar_wide"]
+material = ExtResource("3_magenta")
+size = Vector3(1.85, 0.22, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_bar_accent"]
+material = ExtResource("4_coral")
+size = Vector3(1.25, 0.16, 0.22)
+
+[node name="NeonSign" type="Node3D"]
+
+[node name="PostLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 2.3, 0)
+mesh = SubResource("Mesh_post")
+
+[node name="PostRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 2.3, 0)
+mesh = SubResource("Mesh_post")
+
+[node name="Panel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.15, 0)
+mesh = SubResource("Mesh_panel")
+
+[node name="NeonTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.92, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_border_h")
+
+[node name="NeonBottom" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.38, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_border_h")
+
+[node name="NeonLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.42, 4.15, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_border_v")
+
+[node name="NeonRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.42, 4.15, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_border_v")
+
+[node name="GlyphBarPrimary" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 4.42, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_bar_wide")
+
+[node name="GlyphBarSecondary" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 3.9, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_bar_accent")

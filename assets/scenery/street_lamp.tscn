@@ -1,0 +1,78 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/lamp_pole_mat.tres" id="1_pole"]
+[ext_resource type="Material" path="res://assets/materials/lamp_glow_mat.tres" id="2_glow"]
+[ext_resource type="Material" path="res://assets/materials/lamp_cone_mat.tres" id="3_cone"]
+
+[sub_resource type="CylinderMesh" id="Mesh_base"]
+material = ExtResource("1_pole")
+top_radius = 0.14
+bottom_radius = 0.2
+height = 0.45
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_pole"]
+material = ExtResource("1_pole")
+top_radius = 0.065
+bottom_radius = 0.11
+height = 6.2
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Mesh_arm"]
+material = ExtResource("1_pole")
+size = Vector3(1.9, 0.09, 0.09)
+
+[sub_resource type="BoxMesh" id="Mesh_fixture_body"]
+material = ExtResource("1_pole")
+size = Vector3(0.56, 0.11, 0.28)
+
+[sub_resource type="BoxMesh" id="Mesh_bulb"]
+material = ExtResource("2_glow")
+size = Vector3(0.42, 0.06, 0.2)
+
+[sub_resource type="CylinderMesh" id="Mesh_cone"]
+material = ExtResource("3_cone")
+top_radius = 0.22
+bottom_radius = 2.65
+height = 6.45
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Mesh_ground_pool"]
+material = ExtResource("3_cone")
+top_radius = 2.45
+bottom_radius = 2.45
+height = 0.02
+radial_segments = 12
+
+[node name="StreetLamp" type="Node3D"]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+mesh = SubResource("Mesh_base")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, 0)
+mesh = SubResource("Mesh_pole")
+
+[node name="Arm" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.985, -0.174, 0, 0.174, 0.985, 0, 0, 0, 1, 0.88, 6.48, 0)
+mesh = SubResource("Mesh_arm")
+
+[node name="FixtureBody" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.78, 6.62, 0)
+mesh = SubResource("Mesh_fixture_body")
+
+[node name="Bulb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.78, 6.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_bulb")
+
+[node name="LightCone" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.78, 3.3, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_cone")
+
+[node name="GroundPool" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.78, 0.015, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_ground_pool")

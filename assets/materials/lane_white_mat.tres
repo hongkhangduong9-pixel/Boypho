@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "LanePaintWhite"
+albedo_color = Color(0.88, 0.91, 0.96, 1)
+roughness = 0.72
+emission_enabled = true
+emission = Color(0.75, 0.82, 0.96, 1)
+emission_energy_multiplier = 0.22

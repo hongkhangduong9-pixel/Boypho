@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "FoliageLight"
+albedo_color = Color(0.21, 0.465, 0.335, 1)
+roughness = 0.84

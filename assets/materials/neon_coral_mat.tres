@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "NeonCoral"
+shading_mode = 0
+albedo_color = Color(1, 0.52, 0.26, 1)
+emission_enabled = true
+emission = Color(1, 0.48, 0.22, 1)
+emission_energy_multiplier = 2.1
