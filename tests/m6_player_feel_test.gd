@@ -61,10 +61,21 @@ func _test_speed(player: CharacterBody3D) -> void:
 		is_equal_approx(float(player.get("speed_kmh")), 184.0),
 		"speed coasts down after releasing wheelie"
 	)
+	player.call("_update_speed", 10.0)
+	_check(
+		is_equal_approx(float(player.get("speed_kmh")), NORMAL_SPEED_KMH),
+		"speed coasts all the way back to normal cruising speed"
+	)
+	player.call("set_action_axis", 1.0)
+	player.call("_update_speed", 4.0)
+	_check(
+		is_equal_approx(float(player.get("speed_kmh")), MAX_SPEED_KMH),
+		"wheelie can accelerate back to the 200 km/h cap after coasting"
+	)
 	player.call("set_action_axis", -1.0)
 	player.call("_update_speed", 1.0)
 	_check(
-		is_equal_approx(float(player.get("speed_kmh")), 108.0),
+		is_equal_approx(float(player.get("speed_kmh")), 124.0),
 		"brake slows faster than coasting"
 	)
 
