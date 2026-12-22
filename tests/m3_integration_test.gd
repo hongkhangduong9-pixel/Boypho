@@ -30,6 +30,8 @@ func _run() -> void:
 
 	root.add_child(game_root)
 	await process_frame
+	_check(bool(game_root.get_node("MetaUI/MainMenu").visible), "new app opens the main menu")
+	game_root.call("_start_run_from_menu")
 	_test_modules_and_wiring(game_root)
 	_test_hit_game_over_and_restart(game_root)
 

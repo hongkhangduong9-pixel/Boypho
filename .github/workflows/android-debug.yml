@@ -138,6 +138,10 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --path . --script res://world/test_coins_headless.gd
 
+      - name: M5 menu and player profile integration tests
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/m5_integration_test.gd
+
       - name: M6 player speed and camera tests
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/m6_player_feel_test.gd

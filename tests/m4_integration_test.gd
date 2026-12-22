@@ -29,6 +29,8 @@ func _run() -> void:
 
 	root.add_child(game_root)
 	await process_frame
+	_check(bool(game_root.get_node("MetaUI/MainMenu").visible), "new app opens the main menu")
+	game_root.call("_start_run_from_menu")
 	_test_successful_ride(game_root)
 	_test_misaligned_abort(game_root)
 

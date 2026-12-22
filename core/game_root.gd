@@ -1,6 +1,9 @@
 extends Node3D
 
-const MAIN_MENU_PATH := "res://ui/main_menu.tscn"
+const MAIN_MENU_SCENE := preload("res://ui/main_menu.tscn")
+const GARAGE_SCENE := preload("res://ui/garage.tscn")
+const SETTINGS_SCENE := preload("res://ui/settings.tscn")
+const RECORDS_SCENE := preload("res://ui/records.tscn")
 const TRUCK_FIRST_SPAWN_DISTANCE_M: float = 120.0
 const TRUCK_SPAWN_INTERVAL_M: float = 450.0
 const TRUCK_PREVIEW_DISTANCE_M: float = 240.0
@@ -17,6 +20,7 @@ const TRUCK_FLIGHT_DISTANCE_M: float = 37.0
 @onready var _hud: HUD = $HUD
 @onready var _truck_buffs: TruckBuffController = $TruckBuffController
 @onready var _truck_visual: TruckVisual = $TruckVisual
+@onready var _police_visual: PoliceChaseVisual = $PoliceChaseVisual
 
 var _is_paused: bool = false
 var _run_finished: bool = false
@@ -28,6 +32,13 @@ var _truck_flying: bool = false
 var _truck_flight_elapsed_s: float = 0.0
 var _elapsed_game_time_s: float = 0.0
 var _pause_layer: CanvasLayer
+var _meta_layer: CanvasLayer
+var _main_menu: MainMenu
+var _garage: Garage
+var _settings: Settings
+var _records: Records
+var _profile: Node
+var _steer_sensitivity: float = 1.0
 
 
 func _ready() -> void:
@@ -50,7 +61,7 @@ func _ready() -> void:
 	_world.coin_collected.connect(_on_coin_collected)
 	_world.near_miss.connect(_on_near_miss)
 	_world.obstacle_hit.connect(_on_obstacle_hit)
-	_pursuit.distance_changed.connect(_hud.set_pursuit_distance)
+	_pursuit.distance_changed.connect(_on_pursuit_distance_changed)
 	_pursuit.caught.connect(_on_caught)
 	_pursuit.hard_crash.connect(_on_hard_crash)
 	_score.score_changed.connect(_hud.set_score)
@@ -59,12 +70,17 @@ func _ready() -> void:
 	_truck_buffs.buff_changed.connect(_on_buff_state_changed)
 	_truck_buffs.flight_started.connect(_on_truck_flight_started)
 	_truck_buffs.flight_finished.connect(_on_truck_flight_finished)
+	_profile = get_node_or_null("/root/PlayerProfile")
+	if _profile != null and _profile.has_signal("profile_changed"):
+		_profile.connect("profile_changed", Callable(self, "_on_profile_changed"))
 
 	_build_pause_overlay()
+	_build_meta_ui()
 	_world.enable_hazards(true)
 	_world.enable_coins(true)
 	_world.set_magnet_active(false)
 	_truck_visual.visible = false
+	_police_visual.visible = false
 	_truck_buffs.reset_run()
 	_pursuit.reset_run()
 	_score.start_run()
@@ -72,6 +88,9 @@ func _ready() -> void:
 	_on_player_state_changed(_player.speed_kmh, _player.distance_m)
 	_hud.set_pursuit_distance(_pursuit.normalized_gap)
 	_controls.set_speed(_player.speed_kmh)
+	_apply_profile_settings()
+	_refresh_meta_ui()
+	_enter_meta_menu()
 
 
 func _physics_process(delta: float) -> void:
@@ -84,6 +103,7 @@ func _physics_process(delta: float) -> void:
 	_elapsed_game_time_s += delta
 	_truck_buffs.tick(delta)
 	_update_truck_encounter(delta)
+	_update_police_visual(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -103,7 +123,8 @@ func _on_player_state_changed(speed_kmh: float, distance_m: float) -> void:
 
 
 func _on_steering_changed(value: float) -> void:
-	_steering_input = clampf(value, -1.0, 1.0)
+	_steering_input = clampf(value * _steer_sensitivity, -1.0, 1.0)
+	_player.set_steering(_steering_input)
 
 
 func _on_coin_collected(amount: int) -> void:
@@ -115,6 +136,26 @@ func _on_coin_collected(amount: int) -> void:
 
 func _on_buff_state_changed(buff_id: StringName, remaining_s: float) -> void:
 	_world.set_magnet_active(buff_id == &"magnet" and remaining_s > 0.0)
+
+
+func _on_pursuit_distance_changed(normalized_gap: float) -> void:
+	_hud.set_pursuit_distance(normalized_gap)
+	_police_visual.set_chase_intensity(1.0 - clampf(normalized_gap, 0.0, 1.0))
+
+
+func _update_police_visual(delta: float) -> void:
+	var camera: Camera3D = _player.get_node_or_null("Camera3D") as Camera3D
+	var camera_back_m: float = 3.6
+	if camera != null:
+		camera_back_m = absf(camera.global_position.z - _player.global_position.z)
+	var visible_gap_m: float = lerpf(1.15, maxf(camera_back_m - 0.8, 1.45), _pursuit.normalized_gap)
+	_police_visual.global_position = Vector3(
+		_player.global_position.x * 0.92,
+		0.0,
+		_player.global_position.z + visible_gap_m
+	)
+	_police_visual.set_siren_active(true)
+	_police_visual.spin_wheels(_player.speed_kmh / 3.6 * delta)
 
 
 func _on_near_miss(points: int) -> void:
@@ -151,10 +192,12 @@ func _finish_run(reason: String) -> void:
 	_truck_riding = false
 	_truck_flying = false
 	_truck_visual.visible = false
+	_police_visual.visible = true
 	_truck_buffs.reset_run()
 	var final_score: int = _score.finish_run()
 	var record: int = int(_score.record)
 	_hud.show_game_over(final_score, record, reason)
+	_refresh_meta_ui()
 
 
 func _restart_run() -> void:
@@ -163,6 +206,9 @@ func _restart_run() -> void:
 	_is_paused = false
 	_run_finished = false
 	_pause_layer.visible = false
+	_meta_layer.visible = false
+	_hud.visible = true
+	_controls.visible = true
 	_controls.set_controls_enabled(true)
 	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_player.global_position.y = 0.0
@@ -174,6 +220,7 @@ func _restart_run() -> void:
 	_truck_flight_elapsed_s = 0.0
 	_elapsed_game_time_s = 0.0
 	_truck_visual.visible = false
+	_police_visual.visible = true
 	_truck_buffs.reset_run()
 	_player.reset_run()
 	_world.reset_world()
@@ -274,9 +321,148 @@ func _despawn_truck() -> void:
 
 
 func _on_menu_requested() -> void:
-	if ResourceLoader.exists(MAIN_MENU_PATH):
-		get_tree().paused = false
-		get_tree().change_scene_to_file(MAIN_MENU_PATH)
+	_enter_meta_menu()
+
+
+func _build_meta_ui() -> void:
+	_meta_layer = CanvasLayer.new()
+	_meta_layer.name = "MetaUI"
+	_meta_layer.layer = 40
+	_meta_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_meta_layer)
+
+	_main_menu = MAIN_MENU_SCENE.instantiate() as MainMenu
+	_garage = GARAGE_SCENE.instantiate() as Garage
+	_settings = SETTINGS_SCENE.instantiate() as Settings
+	_records = RECORDS_SCENE.instantiate() as Records
+	_meta_layer.add_child(_main_menu)
+	_meta_layer.add_child(_garage)
+	_meta_layer.add_child(_settings)
+	_meta_layer.add_child(_records)
+
+	_main_menu.play_requested.connect(_start_run_from_menu)
+	_main_menu.garage_requested.connect(_open_garage)
+	_main_menu.settings_requested.connect(_open_settings)
+	_main_menu.records_requested.connect(_open_records)
+	_garage.back_requested.connect(_open_main_menu)
+	_garage.purchase_requested.connect(_on_purchase_requested)
+	_garage.select_requested.connect(_on_select_requested)
+	_settings.back_requested.connect(_open_main_menu)
+	_settings.setting_changed.connect(_on_setting_changed)
+	_records.back_requested.connect(_open_main_menu)
+	_show_meta_screen(&"hidden")
+
+
+func _enter_meta_menu() -> void:
+	if get_tree().paused == false:
+		get_tree().paused = true
+	_is_paused = true
+	_player.set_steering(0.0)
+	_player.set_action_axis(0.0)
+	_controls.set_controls_enabled(false)
+	_controls.visible = false
+	_hud.visible = false
+	_pause_layer.visible = false
+	_truck_visual.visible = false
+	_police_visual.visible = false
+	_refresh_meta_ui()
+	_show_meta_screen(&"main")
+
+
+func _start_run_from_menu() -> void:
+	_show_meta_screen(&"hidden")
+	_restart_run()
+
+
+func _show_meta_screen(screen: StringName) -> void:
+	_meta_layer.visible = screen != &"hidden"
+	_main_menu.visible = screen == &"main"
+	_garage.visible = screen == &"garage"
+	_settings.visible = screen == &"settings"
+	_records.visible = screen == &"records"
+
+
+func _open_main_menu() -> void:
+	_refresh_meta_ui()
+	_show_meta_screen(&"main")
+
+
+func _open_garage() -> void:
+	_refresh_meta_ui()
+	_show_meta_screen(&"garage")
+
+
+func _open_settings() -> void:
+	_refresh_meta_ui()
+	_show_meta_screen(&"settings")
+
+
+func _open_records() -> void:
+	_refresh_meta_ui()
+	_show_meta_screen(&"records")
+
+
+func _refresh_meta_ui() -> void:
+	if _main_menu == null:
+		return
+	var snapshot: Dictionary = {}
+	if _profile != null and _profile.has_method("get_profile_snapshot"):
+		snapshot = _profile.call("get_profile_snapshot") as Dictionary
+	_main_menu.apply_profile_snapshot(snapshot)
+	_main_menu.set_high_score(int(_score.record))
+	_garage.set_profile_snapshot(snapshot)
+	_settings.apply_profile_snapshot(snapshot)
+	_records.set_wallet_balance(int(snapshot.get("wallet", 0)))
+	_records.set_high_score(int(_score.record))
+
+
+func _on_profile_changed(snapshot: Dictionary) -> void:
+	_main_menu.apply_profile_snapshot(snapshot)
+	_garage.set_profile_snapshot(snapshot)
+	_settings.apply_profile_snapshot(snapshot)
+	_records.set_wallet_balance(int(snapshot.get("wallet", 0)))
+	_records.set_high_score(int(_score.record))
+	_apply_profile_settings()
+
+
+func _on_purchase_requested(category: StringName, item_id: StringName, price: int) -> void:
+	if _profile != null and _profile.has_method("purchase_item"):
+		_profile.call("purchase_item", category, item_id, price)
+	_refresh_meta_ui()
+
+
+func _on_select_requested(category: StringName, item_id: StringName) -> void:
+	if _profile != null and _profile.has_method("select_item"):
+		_profile.call("select_item", category, item_id)
+	_refresh_meta_ui()
+
+
+func _on_setting_changed(key: StringName, value: Variant) -> void:
+	if _profile != null and _profile.has_method("set_setting"):
+		_profile.call("set_setting", key, value)
+	_apply_runtime_setting(key, value)
+
+
+func _apply_profile_settings() -> void:
+	if _profile == null or not _profile.has_method("get_profile_snapshot"):
+		return
+	var snapshot: Dictionary = _profile.call("get_profile_snapshot") as Dictionary
+	var settings: Variant = snapshot.get("settings", {})
+	if settings is Dictionary:
+		for key: Variant in settings:
+			_apply_runtime_setting(StringName(key), settings[key])
+
+
+func _apply_runtime_setting(key: StringName, value: Variant) -> void:
+	match key:
+		&"sound_enabled":
+			var master_bus: int = AudioServer.get_bus_index("Master")
+			if master_bus >= 0:
+				AudioServer.set_bus_mute(master_bus, not bool(value))
+		&"steer_sensitivity":
+			_steer_sensitivity = clampf(float(value), 0.5, 1.5)
+		&"high_graphics":
+			get_viewport().scaling_3d_scale = 1.0 if bool(value) else 0.75
 
 
 func _build_pause_overlay() -> void:

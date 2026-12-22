@@ -1,4 +1,3 @@
-class_name PlayerProfile
 extends Node
 
 signal profile_changed(snapshot: Dictionary)

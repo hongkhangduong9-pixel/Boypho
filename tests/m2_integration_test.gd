@@ -34,6 +34,9 @@ func _run() -> void:
 
 	get_root().add_child(game_root)
 	await process_frame
+	_check(bool(game_root.get_node("MetaUI/MainMenu").visible), "new app opens the main menu")
+	_check(paused, "gameplay waits while the main menu is open")
+	game_root.call("_start_run_from_menu")
 	_test_scene_api(game_root)
 	await _test_runtime_wiring(game_root)
 	_test_world_loop(game_root)
