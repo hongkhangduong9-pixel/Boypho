@@ -177,6 +177,9 @@ func _test_world_loop(game_root: Node3D) -> void:
 	if world == null:
 		return
 
+	# Keep this M2-only road loop isolated from M3 collisions. M3 has separate
+	# headless checks with hazards enabled and direct hit/near-miss coverage.
+	world.call("enable_hazards", false)
 	world.call("reset_world", 912345)
 	var first_layout := _capture_tree_positions(world)
 	world.call("reset_world", 912345)

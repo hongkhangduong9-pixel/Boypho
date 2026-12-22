@@ -1,10 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://core/game_root.gd" id="1_game_root"]
 [ext_resource type="Environment" path="res://assets/environment/night_environment.tres" id="2_night_environment"]
 [ext_resource type="PackedScene" path="res://world/world_manager.tscn" id="3_world_manager"]
 [ext_resource type="PackedScene" path="res://player/player_controller.tscn" id="4_player_controller"]
 [ext_resource type="PackedScene" path="res://ui/drive_controls.tscn" id="5_drive_controls"]
+[ext_resource type="PackedScene" path="res://gameplay/pursuit_controller.tscn" id="6_pursuit_controller"]
+[ext_resource type="Script" path="res://gameplay/run_score.gd" id="7_run_score"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="8_hud"]
 
 
 [node name="GameRoot" type="Node3D"]
@@ -18,3 +21,10 @@ environment = ExtResource("2_night_environment")
 [node name="PlayerController" parent="." instance=ExtResource("4_player_controller")]
 
 [node name="DriveControls" parent="." instance=ExtResource("5_drive_controls")]
+
+[node name="PursuitController" parent="." instance=ExtResource("6_pursuit_controller")]
+
+[node name="RunScore" type="Node" parent="."]
+script = ExtResource("7_run_score")
+
+[node name="HUD" parent="." instance=ExtResource("8_hud")]
