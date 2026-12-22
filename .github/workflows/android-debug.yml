@@ -1,0 +1,154 @@
+name: Android debug APK
+
+# Build APK debug bằng Godot 4.8 stable trên GitHub Actions.
+# Artifact "tap-vao-le-debug-apk" gồm build/tap-vao-le-debug.apk + file sha256.
+# Đường dẫn APK phải khớp export_path trong export_presets.cfg (tests/smoke_test.gd kiểm tra).
+
+on:
+  push:
+    branches:
+      - main
+      - "task/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_RELEASE: 4.8-stable
+  GODOT_TEMPLATE_VERSION: 4.8.stable
+  ANDROID_BUILD_TOOLS: "36.1.0"
+  ANDROID_PLATFORM: "android-36"
+  ANDROID_PACKAGE: com.antigem.tapvaole
+  APK_PATH: build/tap-vao-le-debug.apk
+
+jobs:
+  build:
+    name: Smoke test + APK debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools build-tools;${{ env.ANDROID_BUILD_TOOLS }} platforms;${{ env.ANDROID_PLATFORM }} cmdline-tools;latest"
+
+      - name: Cache Godot editor + Android export template
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/godot-ci
+            ~/.local/share/godot/export_templates/4.8.stable
+          key: godot-${{ runner.os }}-${{ runner.arch }}-${{ env.GODOT_RELEASE }}-android-debug-v1
+
+      - name: Install Godot ${{ env.GODOT_RELEASE }}
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/godot-ci"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$HOME/godot-ci"
+          chmod +x "$HOME/godot-ci/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          rm -f "$RUNNER_TEMP/godot.zip"
+
+      - name: Install Android export template
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          template_dir="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_VERSION}"
+          mkdir -p "$template_dir"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/export_templates.tpz" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          # File tpz nặng ~1.35 GB; chỉ lấy template Android debug và version.txt.
+          unzip -q -j -o "$RUNNER_TEMP/export_templates.tpz" \
+            "templates/android_debug.apk" "templates/version.txt" -d "$template_dir"
+          rm -f "$RUNNER_TEMP/export_templates.tpz"
+          ls -lh "$template_dir"
+
+      - name: Resolve Godot binary path
+        run: |
+          set -euo pipefail
+          godot_bin="$HOME/godot-ci/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          test -x "$godot_bin"
+          echo "GODOT_BIN=$godot_bin" >> "$GITHUB_ENV"
+          "$godot_bin" --version
+
+      - name: Configure Godot editor settings (Android SDK + JDK)
+        run: |
+          set -euo pipefail
+          settings="$HOME/.config/godot/editor_settings-4.8.tres"
+          mkdir -p "$(dirname "$settings")"
+          cat > "$settings" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          cat "$settings"
+          test -x "$ANDROID_SDK_ROOT/build-tools/${ANDROID_BUILD_TOOLS}/aapt2"
+          test -x "$JAVA_HOME/bin/keytool"
+
+      - name: Import project + smoke test (headless)
+        run: bash tests/run_smoke.sh
+
+      - name: Export Android debug APK
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$APK_PATH")"
+          # Keystore debug chỉ tạo trong CI, không lưu trong repo.
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          rm -f "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          keytool -keyalg RSA -genkeypair \
+            -alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" \
+            -keypass "$GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD" \
+            -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" \
+            -storepass "$GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD" \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -validity 10000 -deststoretype pkcs12
+          "$GODOT_BIN" --headless --path . --export-debug "Android" "$APK_PATH"
+
+      - name: Verify APK (cấu trúc, package, chữ ký)
+        run: bash tests/verify_apk.sh "$APK_PATH"
+
+      - name: Upload APK debug
+        id: upload-apk
+        uses: actions/upload-artifact@v7
+        with:
+          name: tap-vao-le-debug-apk
+          path: |
+            build/tap-vao-le-debug.apk
+            build/tap-vao-le-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Write job summary
+        run: |
+          {
+            echo "### APK debug — Tấp Vào Lề!"
+            echo ""
+            echo "- File: \`$APK_PATH\` ($(du -h "$APK_PATH" | cut -f1))"
+            echo "- SHA-256: \`$(cut -d' ' -f1 "$APK_PATH.sha256")\`"
+            echo "- Artifact: ${{ steps.upload-apk.outputs.artifact-url }}"
+          } >> "$GITHUB_STEP_SUMMARY"
