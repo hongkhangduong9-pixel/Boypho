@@ -110,6 +110,9 @@ jobs:
       - name: Import project + smoke test (headless)
         run: bash tests/run_smoke.sh
 
+      - name: Regression test verify_apk.sh (không cần SDK)
+        run: bash tests/test_verify_apk.sh
+
       - name: Export Android debug APK
         run: |
           set -euo pipefail

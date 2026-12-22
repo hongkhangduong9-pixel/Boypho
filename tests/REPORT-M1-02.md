@@ -1,18 +1,18 @@
 # Báo cáo test M1-02 — GitHub Actions build APK debug
 
 - Người làm: agent_E (Kiểm thử viên)
-- Nhánh: `task/M1-02-ci-apk` — commit `3b5af6d` (workflow + tests), `d29f4f1` (báo cáo), `015bfb7` (merge M1-01), `0a3d5ac` (sửa check launcher + DN), commit sau `0a3d5ac` (đọc format `V3.0 Signer: certificate DN:` + regression test)
+- Nhánh: `task/M1-02-ci-apk` — commit `3b5af6d` (workflow + tests), `d29f4f1` (báo cáo), `015bfb7` (merge M1-01), `0a3d5ac` (sửa check launcher + DN), `34cb4b0` (đọc format `V3.0 Signer: certificate DN:` + regression test), commit sau `34cb4b0` (thêm regression test vào workflow)
 - Phạm vi đã sửa: chỉ `.github/` và `tests/`
 
 ## 1. Đã làm gì, ở file nào
 
 | File | Nội dung |
 |---|---|
-| `.github/workflows/android-debug.yml` | Workflow: checkout → JDK 17 Temurin → Android SDK (`platform-tools`, `build-tools;36.1.0`, `platforms;android-36`, `cmdline-tools;latest`) → cache Godot 4.8-stable + template `android_debug.apk` → ghi `~/.config/godot/editor_settings-4.8.tres` (SDK + JDK path) → `tests/run_smoke.sh` → tạo debug keystore trong CI + `godot --headless --export-debug "Android" build/tap-vao-le-debug.apk` → `tests/verify_apk.sh` → upload artifact `tap-vao-le-debug-apk` (APK + `.sha256`, giữ 14 ngày) + job summary. Trigger: push `main`/`task/**`, PR vào `main`, `workflow_dispatch`. |
+| `.github/workflows/android-debug.yml` | Workflow: checkout → JDK 17 Temurin → Android SDK (`platform-tools`, `build-tools;36.1.0`, `platforms;android-36`, `cmdline-tools;latest`) → cache Godot 4.8-stable + template `android_debug.apk` → ghi `~/.config/godot/editor_settings-4.8.tres` (SDK + JDK path) → `tests/run_smoke.sh` → `tests/test_verify_apk.sh` (regression test validator, không cần SDK) → tạo debug keystore trong CI + `godot --headless --export-debug "Android" build/tap-vao-le-debug.apk` → `tests/verify_apk.sh` → upload artifact `tap-vao-le-debug-apk` (APK + `.sha256`, giữ 14 ngày) + job summary. Trigger: push `main`/`task/**`, PR vào `main`, `workflow_dispatch`. |
 | `tests/smoke_test.gd` | Chạy bằng Godot 4.8 headless: engine phải là 4.8; `application/run/main_scene = res://scenes/main.tscn`; load + instantiate được, root tên `GameRoot` là `Node3D`, có `Camera3D` đang `current`, có `WorldEnvironment`; `export_presets.cfg` có preset `Android`, `export_path` khớp hằng số và biến `APK_PATH` của workflow, `package/unique_name = com.antigem.tapvaole`, bật `arm64-v8a`. Exit 0/1. |
 | `tests/run_smoke.sh` | `--import` → `--script res://tests/smoke_test.gd` → boot thử main scene 5 frame (`--quit-after 5`), fail nếu exit code khác 0 hoặc log có `SCRIPT ERROR` / `ERROR:` / `USER ERROR`. |
 | `tests/verify_apk.sh` | Sau export: APK tồn tại, ≥ 10 MB; ghi và in SHA-256; `unzip -Z1` phải có `AndroidManifest.xml`, `classes.dex`, `resources.arsc`, `lib/arm64-v8a/libgodot_android.so`, `assets/assets.sparsepck`; `aapt2 dump badging` phải đúng package, có `application-debuggable`; `aapt2 dump xmltree --file AndroidManifest.xml` phải có activity hoặc activity-alias khởi chạy (`android.intent.action.MAIN` + `android.intent.category.LAUNCHER`, `exported=true`; activity-alias phải trỏ `targetActivity` tới activity có thật trong manifest); `apksigner verify --verbose --print-certs` phải `Verifies`, đúng 1 signer, mọi DN signer đều là debug keystore (`CN=Android Debug` của Android/CI hoặc `CN=Godot, OU=Godot Engine` của keystore debug Godot tự tạo). Đọc được cả 2 format: `Signer #1 certificate DN: ...` và `V3.0 Signer: certificate DN: ...` (bỏ qua dòng `Source Stamp ...` vì không phải signer của APK). In DN thật khi pass; khi fail in thêm nguyên output thật của badging/xmltree/apksigner. Tự tìm `aapt2`/`apksigner` trong `$ANDROID_SDK_ROOT/build-tools/*` (bản mới nhất), hoặc nhận `AAPT2=`, `APKSIGNER=`. |
-| `tests/test_verify_apk.sh` | Regression test cho `verify_apk.sh`, không cần Android SDK/Godot/APK thật: stub `aapt2`/`apksigner` in lại output thật trong `fixtures/`, tự tạo APK giả ≥ 10 MB đủ entry; 9 ca có/không. |
+| `tests/test_verify_apk.sh` | Regression test cho `verify_apk.sh`, không cần Android SDK/Godot/APK thật: stub `aapt2`/`apksigner` in lại output thật trong `fixtures/`, tự tạo APK giả ≥ 10 MB đủ entry; 9 ca có/không. Workflow chạy step này sau smoke test, trước bước export APK. |
 | `tests/fixtures/` | Output thật dùng cho regression test: `badging-ci.txt`, `xmltree-ci.txt`, `apksigner-v30-ci.txt` (CI run #51042169606, commit `0a3d5ac`), `apksigner-signer1.txt` (apksigner 36.1.0 local, format cũ `Signer #1`). |
 | `tests/README.md` | Cách chạy lại trên máy + regression test, tóm tắt CI. |
 
@@ -74,6 +74,7 @@ Run #51042169606 trên commit `0a3d5ac` (Leader push + rerun):
 | Regression test bắt đúng lỗi cũ | chạy cùng bộ test với `verify_apk.sh` của commit `0a3d5ac` | FAIL 7/9 (các ca `V3.0 Signer` không đọc được DN; ca format cũ vẫn pass) |
 | 29 ca stub mở rộng (harness local, gồm 8 ca mới cho V3.0) | Ubuntu 24.04 proot | 29/29 PASS |
 | Format thật (bản sửa không đổi phần launcher/badging) | Template APK Godot 4.8 thật + `aapt2` thật + `apksigner` 36.1.0 thật (format cũ `Signer #1`) + keystore kiểu CI | 11/12 ok (chỉ fail `thiếu assets/assets.sparsepck` vì template gốc không có); pass check launcher + DN `CN=Android Debug, O=Android, C=US` |
+| Workflow sau khi thêm step regression | `actionlint 1.7.12 .github/workflows/android-debug.yml`; step `Regression test verify_apk.sh (không cần SDK)` nằm sau smoke test, trước export APK; chạy đúng lệnh `bash tests/test_verify_apk.sh` (đã test local 9/9, cần `zip`/`unzip`/`sha256sum`/`awk` — runner ubuntu-latest có sẵn) | PASS |
 
 ## 5. Lỗi / giới hạn còn lại
 
@@ -81,4 +82,4 @@ Run #51042169606 trên commit `0a3d5ac` (Leader push + rerun):
 - Format `V3.0 Signer` mới chỉ thấy trên runner CI; local chỉ tái hiện bằng fixture output thật trong `tests/fixtures/`. Nếu runner đổi format nữa, block chẩn đoán sẽ in nguyên output apksigner để sửa.
 - Chưa cài thử APK lên máy thật (chưa có artifact do verify fail); làm sau khi CI xanh.
 - `#24` chưa đóng: cần run CI xanh + artifact `tap-vao-le-debug-apk` tồn tại.
-- Đề xuất: có thể thêm bước chạy `bash tests/test_verify_apk.sh` vào workflow (nhanh, không cần SDK) để bắt regression của validator trước khi export; sau mốc 1 thêm cache/secret ký release, test cài đặt APK trên máy thật; giữ workflow này làm cổng kiểm tra cho các mốc sau.
+- Đề xuất: sau mốc 1 thêm cache/secret ký release, test cài đặt APK trên máy thật; giữ workflow này làm cổng kiểm tra cho các mốc sau.

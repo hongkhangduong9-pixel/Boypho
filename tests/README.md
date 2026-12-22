@@ -27,7 +27,7 @@ bash tests/test_verify_apk.sh
 1. Cài JDK 17 (Temurin) + Android SDK: `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`, `cmdline-tools;latest` (đúng bộ Godot 4.8 cần).
 2. Tải Godot 4.8 stable (Linux x64) và template `android_debug.apk` (có cache).
 3. Ghi `~/.config/godot/editor_settings-4.8.tres` trỏ `export/android/android_sdk_path` và `export/android/java_sdk_path`.
-4. `run_smoke.sh` → `--export-debug "Android" build/tap-vao-le-debug.apk` (ký bằng debug keystore tạo trong CI, biến `GODOT_ANDROID_KEYSTORE_DEBUG_*`) → `verify_apk.sh`.
+4. `run_smoke.sh` → `test_verify_apk.sh` (regression test validator, không cần SDK) → `--export-debug "Android" build/tap-vao-le-debug.apk` (ký bằng debug keystore tạo trong CI, biến `GODOT_ANDROID_KEYSTORE_DEBUG_*`) → `verify_apk.sh`.
 5. Upload artifact `tap-vao-le-debug-apk` (APK + sha256), giữ 14 ngày.
 
 Workflow chạy khi push lên `main`, nhánh `task/**`, pull request vào `main`, hoặc bấm tay (workflow_dispatch).
