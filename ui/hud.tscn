@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_script"]
 
@@ -117,6 +117,44 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_buff_bg"]
+bg_color = Color(0.04, 0.08, 0.14, 0.84)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.90, 1.0, 0.92)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ride_bg"]
+bg_color = Color(0.04, 0.08, 0.14, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.78, 0.22, 0.82)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ride_track"]
+bg_color = Color(0.12, 0.18, 0.28, 0.92)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ride_fill"]
+bg_color = Color(1.0, 0.78, 0.22, 1.0)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
 
 [node name="HUD" type="CanvasLayer"]
 layer = 11
@@ -243,6 +281,97 @@ theme_override_font_sizes/font_size = 22
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[node name="StatusStack" type="VBoxContainer" parent="SafeRoot"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 62.0
+offset_right = 210.0
+offset_bottom = 160.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BuffBadge" type="PanelContainer" parent="SafeRoot/StatusStack"]
+visible = false
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_buff_bg")
+
+[node name="BuffMargin" type="MarginContainer" parent="SafeRoot/StatusStack/BuffBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 5
+
+[node name="BuffRow" type="HBoxContainer" parent="SafeRoot/StatusStack/BuffBadge/BuffMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BuffName" type="Label" parent="SafeRoot/StatusStack/BuffBadge/BuffMargin/BuffRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "NITRO"
+vertical_alignment = 1
+
+[node name="BuffTimer" type="Label" parent="SafeRoot/StatusStack/BuffBadge/BuffMargin/BuffRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "5.0s"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="RidePanel" type="PanelContainer" parent="SafeRoot/StatusStack"]
+visible = false
+custom_minimum_size = Vector2(360, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ride_bg")
+
+[node name="RideMargin" type="MarginContainer" parent="SafeRoot/StatusStack/RidePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="RideRow" type="HBoxContainer" parent="SafeRoot/StatusStack/RidePanel/RideMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="RideLabel" type="Label" parent="SafeRoot/StatusStack/RidePanel/RideMargin/RideRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.24, 1)
+theme_override_font_sizes/font_size = 14
+text = "BÁM THÙNG"
+vertical_alignment = 1
+
+[node name="RideBar" type="ProgressBar" parent="SafeRoot/StatusStack/RidePanel/RideMargin/RideRow"]
+custom_minimum_size = Vector2(210, 14)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_ride_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_ride_fill")
+value = 0.0
+show_percentage = false
 
 [node name="GameOverOverlay" type="ColorRect" parent="."]
 visible = false
