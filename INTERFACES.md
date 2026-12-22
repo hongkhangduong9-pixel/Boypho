@@ -46,6 +46,12 @@
 - `ui/settings.tscn`: root `Settings` (`Control`), signals `back_requested`, `setting_changed(key: StringName, value: Variant)`; nhận và vẽ cấu hình qua setter.
 - `ui/records.tscn`: root `Records` (`Control`), signal `back_requested`, hiển thị high score được truyền vào.
 
+## Contract Mốc 6 — gamefeel polish theo playtest
+- `config/game_tuning.gd` giữ toàn bộ speed/steering/camera values. Tốc độ nền 50 km/h; giữ action axis bốc đầu mới gia tốc lên tối đa 200 km/h. Nhả bốc đầu thì xe thôi tăng tốc; brake vẫn giảm tốc. Steering phản hồi nhanh hơn ở tốc độ thấp và khó kiểm soát hơn ở tốc độ cao. Camera gần người chơi ở tốc độ thấp, lùi xa mượt theo tốc độ cao.
+- `assets/vehicles/police_chase_visual.tscn`: root `PoliceChaseVisual` (`Node3D`), asset low-poly gốc tự dựng, hướng -Z, không logo/phù hiệu thật và không `Light3D`. GameRoot đặt CSGT phía sau người chơi nhưng trong chase camera; khoảng cách thu hẹp theo `PursuitController.normalized_gap`.
+- `ui/hud.tscn`: gió/vệt tốc độ tiết chế, intensity tăng theo speed, giảm/tắt ở speed thấp; không chặn vùng chạm joystick hoặc nội dung score.
+- `world/world_manager.tscn`: street lamps emissive/additive ở hai bên đường, tránh light động; hazard warning nhỏ gọn hơn, semi-transparent và pulse/move nhẹ, vẫn nhìn rõ trước ít nhất 1 giây.
+
 ## Mốc 1 acceptance interface
 - `project.godot` points at `res://scenes/main.tscn` and sets `display/window/handheld/orientation=0` (landscape).
 - Main scene loads as a minimal 3D scene on Godot 4.8 stable.

@@ -47,7 +47,11 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 ## Mốc 6: kiểm tra cuối và APK phát hành
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M6-01 | Tiêu chí game, tối ưu FPS Android, cân bằng difficulty và APK cuối | Agent_leader + agentA + AgentC + AgentD | Chưa giao |
+| M6-01 | Speed curve 50→200 km/h, wheelie gia tốc, steering nhạy hơn và camera zoom theo tốc độ | AgentA | Đang làm song song |
+| M6-02 | Visual CSGT low-poly để nhìn thấy trong chase view, không dùng phù hiệu thật | AgentC | Đang làm song song |
+| M6-03 | Wind streak/blur nhẹ theo tốc độ, không che joystick hay HUD | AgentD | Đang làm song song |
+| M6-04 | Đèn đường hai bên và hazard warning nhỏ, trong hơn, có pulse animation | AgentC | Sau M4-05 để tránh đụng world manager |
+| M6-05 | Tích hợp chase visual, mobile FPS/độ sáng/cân bằng và APK cuối | Agent_leader + agentA + AgentC + AgentD | Sau M6-01…M6-04 |
 
 ## Báo cáo và review
 Mỗi việc một branch. Báo cáo gồm file, test/kết quả và giới hạn. Leader review, chạy CI và merge. Giao các việc độc lập song song; nếu agent hết quota thì chuyển việc cho agent còn hoạt động. Mention theo đúng `rules.md`.
