@@ -56,11 +56,14 @@ func _ready() -> void:
 	_score.score_changed.connect(_hud.set_score)
 	_truck_buffs.ride_progress_changed.connect(_hud.set_ride_progress)
 	_truck_buffs.buff_changed.connect(_hud.set_buff)
+	_truck_buffs.buff_changed.connect(_on_buff_state_changed)
 	_truck_buffs.flight_started.connect(_on_truck_flight_started)
 	_truck_buffs.flight_finished.connect(_on_truck_flight_finished)
 
 	_build_pause_overlay()
 	_world.enable_hazards(true)
+	_world.enable_coins(true)
+	_world.set_magnet_active(false)
 	_truck_visual.visible = false
 	_truck_buffs.reset_run()
 	_pursuit.reset_run()
@@ -105,6 +108,13 @@ func _on_steering_changed(value: float) -> void:
 
 func _on_coin_collected(amount: int) -> void:
 	_score.add_coins(amount)
+	var profile: Node = get_node_or_null("/root/PlayerProfile")
+	if profile != null and profile.has_method("add_coins"):
+		profile.call("add_coins", amount)
+
+
+func _on_buff_state_changed(buff_id: StringName, remaining_s: float) -> void:
+	_world.set_magnet_active(buff_id == &"magnet" and remaining_s > 0.0)
 
 
 func _on_near_miss(points: int) -> void:
