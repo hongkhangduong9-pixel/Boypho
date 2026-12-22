@@ -81,20 +81,20 @@ func _update_speed(delta: float) -> void:
 			0.0,
 			TUNING.BRAKE_DECELERATION_KMH_PER_SECOND * brake_amount * delta
 		)
+	elif speed_kmh < TUNING.START_SPEED_KMH:
+		speed_kmh = move_toward(
+			speed_kmh,
+			TUNING.START_SPEED_KMH,
+			TUNING.RECOVERY_ACCELERATION_KMH_PER_SECOND * delta
+		)
+	elif wheelie_amount > 0.0:
+		speed_kmh += TUNING.WHEELIE_ACCELERATION_KMH_PER_SECOND * wheelie_amount * delta
 	else:
-		if speed_kmh < TUNING.START_SPEED_KMH:
-			speed_kmh = minf(
-				speed_kmh + TUNING.RECOVERY_ACCELERATION_KMH_PER_SECOND * delta,
-				TUNING.START_SPEED_KMH
-			)
-		else:
-			var acceleration_distance_m := speed_kmh / 3.6 * delta
-			speed_kmh += TUNING.SPEED_GAIN_KMH_PER_KM * acceleration_distance_m / 1000.0
-		if wheelie_amount > 0.0:
-			speed_kmh = maxf(
-				TUNING.START_SPEED_KMH,
-				speed_kmh - TUNING.WHEELIE_SPEED_DRAG_KMH_PER_SECOND * wheelie_amount * delta
-			)
+		speed_kmh = move_toward(
+			speed_kmh,
+			TUNING.START_SPEED_KMH,
+			TUNING.COAST_DECELERATION_KMH_PER_SECOND * delta
+		)
 
 	speed_kmh = clampf(speed_kmh, 0.0, TUNING.MAX_SPEED_KMH)
 	distance_m += speed_kmh / 3.6 * delta
@@ -102,10 +102,17 @@ func _update_speed(delta: float) -> void:
 
 func _update_steering(delta: float) -> void:
 	var previous_steering := _steering
+	var speed_difficulty := lerpf(
+		1.0,
+		TUNING.STEERING_RESPONSE_AT_MAX_SPEED_MULTIPLIER,
+		_get_speed_ratio()
+	)
+	var wheelie_amount := maxf(_action_axis, 0.0)
+	var wheelie_response := lerpf(1.0, TUNING.WHEELIE_STEERING_MULTIPLIER, wheelie_amount)
 	_steering = move_toward(
 		_steering,
 		_steering_input,
-		TUNING.STEERING_RESPONSE * delta
+		TUNING.STEERING_RESPONSE * speed_difficulty * wheelie_response * delta
 	)
 	var steering_snap := absf(_steering - previous_steering)
 	_steer_fov_kick = minf(
@@ -130,7 +137,12 @@ func _update_player_motion(delta: float) -> void:
 	)
 
 	var speed_mps := speed_kmh / 3.6
-	var max_lateral_speed := speed_mps * TUNING.MAX_LATERAL_SPEED_RATIO
+	var lateral_speed_ratio := lerpf(
+		TUNING.MAX_LATERAL_SPEED_RATIO,
+		TUNING.MAX_LATERAL_SPEED_RATIO_AT_MAX_SPEED,
+		_get_speed_ratio()
+	)
+	var max_lateral_speed := speed_mps * lateral_speed_ratio
 	var target_lateral_speed := _steering * max_lateral_speed * steering_multiplier
 	_lateral_speed_mps = move_toward(
 		_lateral_speed_mps,
@@ -175,11 +187,7 @@ func _update_motorcycle_visual(distance_delta_m: float) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var speed_ratio := clampf(
-		inverse_lerp(TUNING.START_SPEED_KMH, TUNING.MAX_SPEED_KMH, speed_kmh),
-		0.0,
-		1.0
-	)
+	var speed_ratio := _get_speed_ratio()
 	var shake_ratio := inverse_lerp(TUNING.CAMERA_FAST_SHAKE_START, 1.0, speed_ratio)
 	var shake_offset := Vector3(
 		sin(_elapsed_time * TUNING.CAMERA_SHAKE_FREQUENCY_HZ) * TUNING.CAMERA_SHAKE_MAX_M * shake_ratio,
@@ -188,15 +196,25 @@ func _update_camera(delta: float) -> void:
 		0.0
 	)
 	var steer_offset := _steering * TUNING.CAMERA_STEER_OFFSET_M
+	var camera_back_m := lerpf(
+		TUNING.CAMERA_BACK_AT_NORMAL_SPEED_M,
+		TUNING.CAMERA_BACK_AT_MAX_SPEED_M,
+		speed_ratio
+	)
+	var camera_look_ahead_m := lerpf(
+		TUNING.CAMERA_LOOK_AHEAD_AT_NORMAL_SPEED_M,
+		TUNING.CAMERA_LOOK_AHEAD_AT_MAX_SPEED_M,
+		speed_ratio
+	)
 	var desired_camera_position := global_position + Vector3(
 		steer_offset,
 		TUNING.CAMERA_HEIGHT_M,
-		TUNING.CAMERA_BACK_M
+		camera_back_m
 	) + shake_offset
 	var desired_look_target := global_position + Vector3(
 		steer_offset * 0.42,
 		TUNING.CAMERA_LOOK_HEIGHT_M,
-		-TUNING.CAMERA_LOOK_AHEAD_M
+		-camera_look_ahead_m
 	)
 
 	if not _camera_position_ready:
@@ -208,7 +226,7 @@ func _update_camera(delta: float) -> void:
 		_camera.global_position = _camera.global_position.lerp(desired_camera_position, position_weight)
 		var aim_weight := 1.0 - exp(-TUNING.CAMERA_AIM_RESPONSE * delta)
 		var current_look_target := (
-			_camera.global_position - _camera.global_basis.z * TUNING.CAMERA_LOOK_AHEAD_M
+			_camera.global_position - _camera.global_basis.z * camera_look_ahead_m
 		)
 		_camera.look_at(current_look_target.lerp(desired_look_target, aim_weight), Vector3.UP)
 
@@ -217,6 +235,14 @@ func _update_camera(delta: float) -> void:
 		+ _steer_fov_kick,
 		60.0,
 		95.0
+	)
+
+
+func _get_speed_ratio() -> float:
+	return clampf(
+		inverse_lerp(TUNING.START_SPEED_KMH, TUNING.MAX_SPEED_KMH, speed_kmh),
+		0.0,
+		1.0
 	)
 
 
