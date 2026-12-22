@@ -13,7 +13,7 @@ Endless runner 3D, góc nhìn thứ 3, camera bám sau xe, chơi màn hình ngan
 ### Lái bằng joystick ảo
 
 - Trái/phải: lái analog, xe có quán tính.
-- Kéo xuống: thắng và drift. Đẩy lên: bốc đầu, điểm x2 nhưng khó lái hơn.
+- Kéo xuống: thắng và drift. Đẩy lên: bốc đầu rõ ràng, bánh trước nhấc khỏi mặt đường; điểm x2 nhưng khó lái hơn.
 - Cảm giác gia tốc khi đổi hướng: xe nghiêng theo cua, camera trễ một nhịp rồi đuổi theo, FOV giật nhẹ khi đánh lái gắt, lốp rít, đèn hậu kéo vệt.
 
 ### Chướng ngại (xuất hiện ngẫu nhiên, khó dần)
@@ -45,7 +45,7 @@ Endless runner 3D, góc nhìn thứ 3, camera bám sau xe, chơi màn hình ngan
 
 ### Va chạm hài
 
-- Boy phố rời xe, ragdoll bay xoay tít, slow-motion ngắn, rớt dép, la “á á”.
+- Khi thua, cả xe lẫn boy phố văng đi và xoay kiểu hoạt hình; người lái tách khỏi xe, rớt dép, la “á á”. Chỉ hiện màn game over sau khi cả hai chạm đất; trong lúc bay có slow-motion ngắn.
 - Hiện “Văng xa: 37 m” và cộng vào điểm. CSGT chạy tới viết biên bản.
 
 ### Điểm và menu

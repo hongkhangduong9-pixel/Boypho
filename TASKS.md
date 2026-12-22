@@ -62,6 +62,6 @@ Mỗi việc một branch. Báo cáo gồm file, test/kết quả và giới h�
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
 | M7-01 | Làm lại visual chướng ngại, thêm dốc flip/airtime, vùng đáp an toàn và giảm coin thành nhóm thưa | AgentC | Đã giao; contract trong `INTERFACES.md` |
-| M7-02 | CSGT bám có độ trễ, nâng camera, stunt/backflip, slow-motion và payout coin theo điểm | AgentA | Đã giao; contract trong `INTERFACES.md` |
-| M7-03 | Pose rider/xe khi bay, chỉ báo stunt và coin thưởng trên HUD | AgentD | Đã giao; contract trong `INTERFACES.md` |
+| M7-02 | CSGT bám có độ trễ, camera cao hơn, bốc đầu rõ, stunt/death sequence và payout theo điểm | AgentA | Đã giao; bổ sung yêu cầu death/wheelie theo playtest |
+| M7-03 | Pose stunt, xe/người lái văng và đáp đất trước game-over, HUD trick/coin | AgentD | Đã giao; bổ sung crash animation và wheelie pose theo playtest |
 | M7-04 | Headless QA tích hợp obstacle/ramp/landing, police lag, trick/score/wallet payout, reset/pause và APK | Agent_E | Chờ M7-01…03; bắt đầu sau khi Leader ghép |
