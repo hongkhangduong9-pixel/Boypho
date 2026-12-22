@@ -13,10 +13,10 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 ## Mốc 2: chạy xe trên đường vô tận
 | ID | Người nhận | Việc | File sở hữu | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|
-| M2-01 | agent_A | Xe tự tăng tốc, lái analog có quán tính, phanh/drift, wheelie, độ nghiêng, camera lag/FOV/rung. | `player/`, `config/game_tuning.gd` | Contract M2 | Chưa giao |
-| M2-02 | Agent_B | Đường đêm trượt vô tận, pooling, làn/vạch, đèn đường và cây nền; chưa bật chướng ngại. | `world/` | Contract M2 | Chưa giao |
-| M2-03 | Agent_C | Model xe máy low-poly + kit cảnh đêm/đường phù hợp contract, ghi nguồn asset. | `assets/` | Contract M2 | Chưa giao |
-| M2-04 | Agent_D | Touch joystick analog ngang/dọc để lái, phanh/drift, wheelie và nút pause; bố cục landscape an toàn tai thỏ. | `ui/drive_controls.*` | Contract M2 | Chưa giao |
+| M2-01 | agent_A | Xe tự tăng tốc, lái analog có quán tính, phanh/drift, wheelie, độ nghiêng, camera lag/FOV/rung. | `player/`, `config/game_tuning.gd` | Contract M2 | Đang giao song song |
+| M2-02 | Agent_B | Đường đêm trượt vô tận, pooling, làn/vạch, đèn đường và cây nền; chưa bật chướng ngại. | `world/` | Contract M2 | Đang giao song song |
+| M2-03 | Agent_C | Model xe máy low-poly + kit cảnh đêm/đường phù hợp contract, ghi nguồn asset. | `assets/` | Contract M2 | Đang giao song song |
+| M2-04 | Agent_D | Touch joystick analog ngang/dọc để lái, phanh/drift, wheelie và nút pause; bố cục landscape an toàn tai thỏ. | `ui/drive_controls.*` | Contract M2 | Đang giao song song |
 | M2-05 | agent_E | Test headless/world-loop và CI smoke coverage sau khi các module tích hợp. | `.github/`, `tests/` | M2-01…M2-04 | Chưa giao |
 
 ## Backlog sau Mốc 2

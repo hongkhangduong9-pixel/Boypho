@@ -14,9 +14,11 @@
 - Chỉ sửa file trong thư mục sở hữu. Muốn đổi contract thì báo Leader trước; Leader sửa file chung và báo cả đội.
 
 ## Contract chung cho Mốc 2
-- `player/player_controller.tscn`: root `PlayerController` (`CharacterBody3D`). Public API: `set_steering(value: float)`, `set_action_axis(value: float)`, `reset_run()`. Properties: `speed_kmh: float`, `distance_m: float`. Signal: `state_changed(speed_kmh: float, distance_m: float)`.
+- Quy ước không gian: 1 unit = 1 m; X là trái/phải, Y là lên, xe nhìn về -Z. Xe giữ quanh Z=0, thế giới trượt về +Z; đường nằm từ xe kéo dài về -Z. Tâm làn ở X = -3, 0, +3 m; mặt đường rộng 10 m. Tốc độ công khai dùng km/h; khi tính quãng đường/di chuyển dùng `speed_kmh / 3.6` m/s.
+- `player/player_controller.tscn`: root `PlayerController` (`CharacterBody3D`), xe bắt đầu ở (0, 0, 0). Public API: `set_steering(value: float)` (-1 trái, +1 phải), `set_action_axis(value: float)` (-1 phanh/drift, 0 thả, +1 bốc đầu), `reset_run()`. Properties: `speed_kmh: float`, `distance_m: float`. Signal: `state_changed(speed_kmh: float, distance_m: float)`.
 - `world/world_manager.tscn`: root `WorldManager` (`Node3D`). Public API: `reset_world(seed: int = -1)`, `advance_world(delta: float, speed_kmh: float)`. Signals dự trữ cho các mốc sau: `coin_collected(amount: int)`, `near_miss(points: int)`, `obstacle_hit(severity: int)`.
-- `ui/drive_controls.tscn`: root `DriveControls` (`CanvasLayer`). Signals: `steer_changed(value: float)` và `action_changed(value: float)` với giá trị trong `[-1, 1]`; `pause_requested`. Hàm: `set_controls_enabled(enabled: bool)`, `set_speed(value: float)`.
+- `assets/motorcycle/motorcycle.tscn`: root `MotorcycleVisual` (`Node3D`), gốc đặt trên mặt đường, nhìn về -Z; dùng làm visual con của player, không chứa gameplay input.
+- `ui/drive_controls.tscn`: root `DriveControls` (`CanvasLayer`). Joystick trái/phải phát `steer_changed` (-1 trái, +1 phải); joystick hành động kéo xuống/lên phát `action_changed` (-1 phanh/drift, +1 bốc đầu); cả hai nằm trong `[-1, 1]`. Có `pause_requested`. Hàm: `set_controls_enabled(enabled: bool)`, `set_speed(value: float)`.
 - `core/game_root.gd` nối `DriveControls` → `PlayerController`, cập nhật `WorldManager` theo tốc độ và chuyển trạng thái tới HUD. Các module không đọc node của nhau bằng đường dẫn cứng.
 - Tuning chung đọc từ `config/game_tuning.gd`: tốc độ đầu/cuối, gia tốc, nhạy lái, kích thước làn/đoạn đường, FOV và độ nghiêng. Mốc 2 chưa bật chướng ngại.
 
