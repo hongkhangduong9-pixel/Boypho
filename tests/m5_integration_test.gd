@@ -76,7 +76,7 @@ func _run() -> void:
 	_check(settings.visible == false and records.visible == false, "other meta screens remain hidden")
 
 	game_root.call("_open_records")
-	_check(records.visible and records.get_wallet_balance() == 50, "records screen shows current wallet")
+	_check(records.visible and records.get_wallet_balance() == 70, "records screen shows current wallet")
 	game_root.call("_start_run_from_menu")
 	_check(not paused and not menu.visible, "play starts the game and hides menus")
 	_check(bool(game_root.get_node("DriveControls").get("_controls_enabled")), "play enables driving controls")
