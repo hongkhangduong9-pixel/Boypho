@@ -1,0 +1,42 @@
+class_name GameTuning
+extends RefCounted
+
+## Shared handling and chase-camera values for the M2 prototype.
+## Keep these values here so the driving feel can be adjusted without editing
+## the player controller.
+
+const START_SPEED_KMH := 60.0
+const MAX_SPEED_KMH := 200.0
+const SPEED_GAIN_KMH_PER_KM := 28.0
+const RECOVERY_ACCELERATION_KMH_PER_SECOND := 38.0
+const BRAKE_DECELERATION_KMH_PER_SECOND := 76.0
+const WHEELIE_SPEED_DRAG_KMH_PER_SECOND := 7.0
+
+const ROAD_HALF_WIDTH_M := 5.0
+const PLAYER_EDGE_MARGIN_M := 0.72
+const MAX_LATERAL_SPEED_RATIO := 0.12
+const STEERING_RESPONSE := 5.2
+const LATERAL_ACCELERATION_MPS2 := 13.0
+const DRIFT_STEERING_MULTIPLIER := 1.28
+const WHEELIE_STEERING_MULTIPLIER := 0.78
+
+const MAX_LEAN_DEGREES := 25.0
+const DRIFT_LEAN_MULTIPLIER := 1.18
+const WHEELIE_PITCH_DEGREES := 13.0
+const BRAKE_PITCH_DEGREES := 4.0
+const VISUAL_TILT_RESPONSE := 8.0
+
+const CAMERA_HEIGHT_M := 1.62
+const CAMERA_BACK_M := 5.6
+const CAMERA_LOOK_HEIGHT_M := 0.8
+const CAMERA_LOOK_AHEAD_M := 14.0
+const CAMERA_STEER_OFFSET_M := 0.62
+const CAMERA_POSITION_RESPONSE := 4.6
+const CAMERA_AIM_RESPONSE := 6.4
+const CAMERA_FOV_AT_START_SPEED := 71.0
+const CAMERA_FOV_AT_MAX_SPEED := 88.0
+const CAMERA_STEER_FOV_KICK := 2.2
+const CAMERA_STEER_KICK_DECAY_PER_SECOND := 7.0
+const CAMERA_FAST_SHAKE_START := 0.72
+const CAMERA_SHAKE_MAX_M := 0.035
+const CAMERA_SHAKE_FREQUENCY_HZ := 12.0
