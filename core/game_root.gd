@@ -1,6 +1,13 @@
 extends Node3D
 
 const MAIN_MENU_PATH := "res://ui/main_menu.tscn"
+const TRUCK_FIRST_SPAWN_DISTANCE_M: float = 120.0
+const TRUCK_SPAWN_INTERVAL_M: float = 450.0
+const TRUCK_PREVIEW_DISTANCE_M: float = 240.0
+const TRUCK_STEER_TOLERANCE: float = 0.28
+const TRUCK_LANE_TOLERANCE_M: float = 0.75
+const TRUCK_FLIGHT_DURATION_S: float = 1.2
+const TRUCK_FLIGHT_DISTANCE_M: float = 37.0
 
 @onready var _player: PlayerController = $PlayerController
 @onready var _world: WorldManager = $WorldManager
@@ -8,10 +15,18 @@ const MAIN_MENU_PATH := "res://ui/main_menu.tscn"
 @onready var _pursuit: PursuitController = $PursuitController
 @onready var _score: RunScore = $RunScore
 @onready var _hud: HUD = $HUD
+@onready var _truck_buffs: TruckBuffController = $TruckBuffController
+@onready var _truck_visual: TruckVisual = $TruckVisual
 
 var _is_paused: bool = false
 var _run_finished: bool = false
 var _last_distance_m: float = 0.0
+var _steering_input: float = 0.0
+var _truck_spawn_distance_m: float = TRUCK_FIRST_SPAWN_DISTANCE_M
+var _truck_riding: bool = false
+var _truck_flying: bool = false
+var _truck_flight_elapsed_s: float = 0.0
+var _elapsed_game_time_s: float = 0.0
 var _pause_layer: CanvasLayer
 
 
@@ -25,6 +40,7 @@ func _ready() -> void:
 	_hud.process_mode = Node.PROCESS_MODE_ALWAYS
 
 	_controls.steer_changed.connect(_player.set_steering)
+	_controls.steer_changed.connect(_on_steering_changed)
 	_controls.action_changed.connect(_player.set_action_axis)
 	_controls.pause_requested.connect(_toggle_pause)
 	_hud.pause_requested.connect(_toggle_pause)
@@ -38,9 +54,15 @@ func _ready() -> void:
 	_pursuit.caught.connect(_on_caught)
 	_pursuit.hard_crash.connect(_on_hard_crash)
 	_score.score_changed.connect(_hud.set_score)
+	_truck_buffs.ride_progress_changed.connect(_hud.set_ride_progress)
+	_truck_buffs.buff_changed.connect(_hud.set_buff)
+	_truck_buffs.flight_started.connect(_on_truck_flight_started)
+	_truck_buffs.flight_finished.connect(_on_truck_flight_finished)
 
 	_build_pause_overlay()
 	_world.enable_hazards(true)
+	_truck_visual.visible = false
+	_truck_buffs.reset_run()
 	_pursuit.reset_run()
 	_score.start_run()
 	_last_distance_m = 0.0
@@ -56,6 +78,9 @@ func _physics_process(delta: float) -> void:
 	_world.advance_world(delta, _player.speed_kmh)
 	if _player.speed_kmh > 0.0:
 		_pursuit.report_clean_time(delta)
+	_elapsed_game_time_s += delta
+	_truck_buffs.tick(delta)
+	_update_truck_encounter(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,6 +99,10 @@ func _on_player_state_changed(speed_kmh: float, distance_m: float) -> void:
 		_score.add_distance(distance_delta)
 
 
+func _on_steering_changed(value: float) -> void:
+	_steering_input = clampf(value, -1.0, 1.0)
+
+
 func _on_coin_collected(amount: int) -> void:
 	_score.add_coins(amount)
 
@@ -83,6 +112,8 @@ func _on_near_miss(points: int) -> void:
 
 
 func _on_obstacle_hit(severity: int) -> void:
+	if _truck_buffs.try_block_hit():
+		return
 	_pursuit.report_hit(severity)
 
 
@@ -107,6 +138,10 @@ func _finish_run(reason: String) -> void:
 	_player.set_action_axis(0.0)
 	_player.process_mode = Node.PROCESS_MODE_DISABLED
 	_controls.set_controls_enabled(false)
+	_truck_riding = false
+	_truck_flying = false
+	_truck_visual.visible = false
+	_truck_buffs.reset_run()
 	var final_score: int = _score.finish_run()
 	var record: int = int(_score.record)
 	_hud.show_game_over(final_score, record, reason)
@@ -120,7 +155,16 @@ func _restart_run() -> void:
 	_pause_layer.visible = false
 	_controls.set_controls_enabled(true)
 	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_player.global_position.y = 0.0
 	_last_distance_m = 0.0
+	_steering_input = 0.0
+	_truck_spawn_distance_m = TRUCK_FIRST_SPAWN_DISTANCE_M
+	_truck_riding = false
+	_truck_flying = false
+	_truck_flight_elapsed_s = 0.0
+	_elapsed_game_time_s = 0.0
+	_truck_visual.visible = false
+	_truck_buffs.reset_run()
 	_player.reset_run()
 	_world.reset_world()
 	_pursuit.reset_run()
@@ -149,6 +193,74 @@ func _resume_run() -> void:
 	_is_paused = false
 	_pause_layer.visible = false
 	_controls.set_controls_enabled(true)
+
+
+func _update_truck_encounter(delta: float) -> void:
+	if _truck_flying:
+		_truck_flight_elapsed_s += delta
+		var flight_progress: float = clampf(_truck_flight_elapsed_s / TRUCK_FLIGHT_DURATION_S, 0.0, 1.0)
+		_player.global_position.y = 1.2 + 3.0 * 4.0 * flight_progress * (1.0 - flight_progress)
+		if flight_progress >= 1.0:
+			_player.global_position.y = 0.0
+			_truck_flying = false
+			_truck_buffs.end_truck_ride(TRUCK_FLIGHT_DISTANCE_M)
+			_despawn_truck()
+		return
+
+	if _truck_riding:
+		var aligned: bool = absf(_steering_input) <= TRUCK_STEER_TOLERANCE
+		aligned = aligned and absf(_player.global_position.x - _truck_visual.position.x) <= TRUCK_LANE_TOLERANCE_M
+		_truck_buffs.update_truck_ride(delta, aligned)
+		if not aligned:
+			_player.global_position.y = 0.0
+			_truck_riding = false
+			_despawn_truck()
+		return
+
+	if not _truck_visual.visible:
+		if _player.distance_m >= _truck_spawn_distance_m:
+			_truck_visual.position = Vector3(0.0, 0.0, -TRUCK_PREVIEW_DISTANCE_M)
+			_truck_visual.visible = true
+			_truck_visual.set_beacon_active(false)
+		return
+
+	var travel_distance_m: float = _player.speed_kmh / 3.6 * delta
+	_truck_visual.position.z += travel_distance_m
+	_truck_visual.spin_wheels(travel_distance_m)
+	_truck_visual.set_ramp_pulse(_elapsed_game_time_s)
+
+	var approach_marker: Marker3D = _truck_visual.get_node("Markers/ApproachMarker") as Marker3D
+	var deck_start_marker: Marker3D = _truck_visual.get_node("Markers/DeckStartMarker") as Marker3D
+	var deck_center_marker: Marker3D = _truck_visual.get_node("Markers/DeckCenterMarker") as Marker3D
+	var approach_z: float = _truck_visual.position.z + approach_marker.position.z
+	_truck_visual.set_beacon_active(approach_z >= -64.0 and approach_z < 0.0)
+	var deck_start_z: float = _truck_visual.position.z + deck_start_marker.position.z
+	if deck_start_z >= 0.0 and absf(_player.global_position.x - _truck_visual.position.x) <= TRUCK_LANE_TOLERANCE_M:
+		_truck_visual.position.z = -deck_center_marker.position.z
+		_player.global_position.y = 1.2
+		_truck_riding = true
+		_truck_buffs.begin_truck_ride()
+		return
+
+	if _truck_visual.position.z >= 24.0:
+		_despawn_truck()
+
+
+func _on_truck_flight_started() -> void:
+	_truck_riding = false
+	_truck_flying = true
+	_truck_flight_elapsed_s = 0.0
+
+
+func _on_truck_flight_finished(distance_m: float) -> void:
+	_score.add_flight_distance(distance_m)
+
+
+func _despawn_truck() -> void:
+	_truck_visual.visible = false
+	_truck_riding = false
+	_truck_flying = false
+	_truck_spawn_distance_m = _player.distance_m + TRUCK_SPAWN_INTERVAL_M
 
 
 func _on_menu_requested() -> void:

@@ -17,12 +17,25 @@ const COLOR_WARN := Color(1.0, 0.78, 0.22, 1.0)
 const COLOR_DANGER := Color(1.0, 0.30, 0.32, 1.0)
 const COLOR_RECORD_GOLD := Color(1.0, 0.82, 0.24, 1.0)
 const COLOR_TEXT_NORMAL := Color(0.95, 0.98, 1.0, 1.0)
+const COLOR_BUFF_NITRO := Color(0.24, 0.90, 1.0, 1.0)
+const COLOR_BUFF_HELMET := Color(1.0, 0.82, 0.24, 1.0)
+const COLOR_BUFF_MAGNET := Color(0.96, 0.36, 0.82, 1.0)
+const COLOR_BUFF_DEFAULT := Color(0.76, 0.86, 1.0, 1.0)
+
+const BUFF_NITRO: StringName = &"nitro"
+const BUFF_HELMET: StringName = &"helmet"
+const BUFF_MAGNET: StringName = &"magnet"
 
 @onready var safe_root: Control = $SafeRoot
 @onready var speed_label: Label = $SafeRoot/TopBar/SpeedBadge/SpeedLabel
 @onready var pursuit_label: Label = $SafeRoot/TopBar/CenterRow/PursuitPanel/PursuitMargin/PursuitRow/PursuitLabel
 @onready var pursuit_bar: ProgressBar = $SafeRoot/TopBar/CenterRow/PursuitPanel/PursuitMargin/PursuitRow/PursuitBar
 @onready var score_value_label: Label = $SafeRoot/TopBar/CenterRow/ScoreBadge/ScoreMargin/ScoreRow/ScoreValue
+@onready var buff_badge: PanelContainer = $SafeRoot/StatusStack/BuffBadge
+@onready var buff_name_label: Label = $SafeRoot/StatusStack/BuffBadge/BuffMargin/BuffRow/BuffName
+@onready var buff_timer_label: Label = $SafeRoot/StatusStack/BuffBadge/BuffMargin/BuffRow/BuffTimer
+@onready var ride_panel: PanelContainer = $SafeRoot/StatusStack/RidePanel
+@onready var ride_bar: ProgressBar = $SafeRoot/StatusStack/RidePanel/RideMargin/RideRow/RideBar
 @onready var game_over_overlay: ColorRect = $GameOverOverlay
 @onready var reason_label: Label = $GameOverOverlay/CenterWrap/GameOverCard/CardMargin/CardColumn/ReasonLabel
 @onready var final_score_label: Label = $GameOverOverlay/CenterWrap/GameOverCard/CardMargin/CardColumn/StatsRow/ScoreBox/ScoreBoxMargin/ScoreBoxColumn/FinalScoreValue
@@ -35,8 +48,12 @@ var _speed_kmh: float = 0.0
 var _pursuit_gap: float = 1.0
 var _score: int = 0
 var _record: int = 0
+var _active_buff_id: StringName = &""
+var _buff_remaining_s: float = 0.0
+var _ride_progress: float = 0.0
 var _pulse_time: float = 0.0
 var _pursuit_fill_style: StyleBoxFlat = null
+var _buff_panel_style: StyleBoxFlat = null
 
 
 func _ready() -> void:
@@ -44,6 +61,11 @@ func _ready() -> void:
 	if existing_fill is StyleBoxFlat:
 		_pursuit_fill_style = (existing_fill as StyleBoxFlat).duplicate() as StyleBoxFlat
 		pursuit_bar.add_theme_stylebox_override("fill", _pursuit_fill_style)
+
+	var existing_buff_panel: StyleBox = buff_badge.get_theme_stylebox("panel")
+	if existing_buff_panel is StyleBoxFlat:
+		_buff_panel_style = (existing_buff_panel as StyleBoxFlat).duplicate() as StyleBoxFlat
+		buff_badge.add_theme_stylebox_override("panel", _buff_panel_style)
 
 	restart_button.pressed.connect(_on_restart_pressed)
 	menu_button.pressed.connect(_on_menu_pressed)
@@ -56,6 +78,8 @@ func _ready() -> void:
 	set_speed(_speed_kmh)
 	set_pursuit_distance(_pursuit_gap)
 	set_score(_score)
+	set_buff(_active_buff_id, _buff_remaining_s)
+	set_ride_progress(_ride_progress)
 	game_over_overlay.visible = false
 
 
@@ -100,6 +124,57 @@ func set_score(value: int) -> void:
 		score_value_label.text = _format_int(_score)
 
 
+## Cập nhật chỉ báo buff đang hoạt động.
+## Truyền rỗng (&"") hoặc remaining_s <= 0 cho buff có thời gian để ẩn indicator.
+func set_buff(buff_id: StringName, remaining_s: float) -> void:
+	var safe_remaining: float = maxf(0.0, remaining_s) if is_finite(remaining_s) else 0.0
+	var normalized_id: StringName = buff_id
+
+	var should_show: bool = false
+	if not normalized_id.is_empty():
+		if normalized_id == BUFF_HELMET:
+			should_show = true
+		else:
+			should_show = safe_remaining > 0.0
+
+	if not should_show:
+		_active_buff_id = &""
+		_buff_remaining_s = 0.0
+		if is_node_ready() and buff_badge != null:
+			buff_badge.visible = false
+		return
+
+	_active_buff_id = normalized_id
+	_buff_remaining_s = safe_remaining
+	if not is_node_ready():
+		return
+
+	var accent: Color = _get_buff_color(_active_buff_id)
+	var display_name: String = _get_buff_label(_active_buff_id)
+	buff_name_label.text = display_name
+	buff_name_label.add_theme_color_override("font_color", accent)
+	if _buff_panel_style != null:
+		_buff_panel_style.border_color = accent
+
+	if _active_buff_id == BUFF_HELMET and _buff_remaining_s <= 0.0:
+		buff_timer_label.text = "1 CÚ"
+	else:
+		buff_timer_label.text = "%.1fs" % _buff_remaining_s
+	buff_badge.visible = true
+
+
+## Cập nhật tiến độ bám thùng xe tải chuẩn hóa trong [0, 1].
+## Tiến độ <= 0 hoặc >= 1 sẽ tự ẩn thanh sau khi hoàn tất/rời thùng.
+func set_ride_progress(progress: float) -> void:
+	var safe_progress: float = clampf(progress, 0.0, 1.0) if is_finite(progress) else 0.0
+	_ride_progress = safe_progress
+	if not is_node_ready() or ride_panel == null or ride_bar == null:
+		return
+	var should_show: bool = _ride_progress > 0.0 and _ride_progress < 1.0
+	ride_bar.value = _ride_progress * 100.0
+	ride_panel.visible = should_show
+
+
 ## Hiện bảng kết thúc lượt với điểm, kỷ lục và lý do thua.
 func show_game_over(score: int, record: int, reason: String = DEFAULT_REASON) -> void:
 	_score = maxi(0, score)
@@ -136,6 +211,8 @@ func reset_hud() -> void:
 	set_speed(0.0)
 	set_pursuit_distance(1.0)
 	set_score(0)
+	set_buff(&"", 0.0)
+	set_ride_progress(0.0)
 	hide_game_over()
 
 
@@ -160,6 +237,54 @@ func get_pursuit_distance() -> float:
 
 func get_score() -> int:
 	return _score
+
+
+func get_active_buff_id() -> StringName:
+	return _active_buff_id
+
+
+func get_buff_remaining_s() -> float:
+	return _buff_remaining_s
+
+
+func get_ride_progress() -> float:
+	return _ride_progress
+
+
+func is_buff_badge_visible() -> bool:
+	if buff_badge == null:
+		return false
+	return buff_badge.visible
+
+
+func is_ride_panel_visible() -> bool:
+	if ride_panel == null:
+		return false
+	return ride_panel.visible
+
+
+func _get_buff_label(buff_id: StringName) -> String:
+	match buff_id:
+		BUFF_NITRO:
+			return "NITRO"
+		BUFF_HELMET:
+			return "NÓN VÀNG"
+		BUFF_MAGNET:
+			return "HÚT TIỀN"
+		_:
+			return String(buff_id).to_upper()
+
+
+func _get_buff_color(buff_id: StringName) -> Color:
+	match buff_id:
+		BUFF_NITRO:
+			return COLOR_BUFF_NITRO
+		BUFF_HELMET:
+			return COLOR_BUFF_HELMET
+		BUFF_MAGNET:
+			return COLOR_BUFF_MAGNET
+		_:
+			return COLOR_BUFF_DEFAULT
 
 
 func _on_restart_pressed() -> void:

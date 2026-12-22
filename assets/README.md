@@ -1,4 +1,4 @@
-# Assets — M2-03 Art Kit (Tấp Vào Lề!)
+# Assets — Art Kit (Tấp Vào Lề!)
 
 Bộ asset low-poly cho đường đêm Việt Nam, tối ưu cho **Godot 4.8 GL Compatibility** (mục tiêu 60 FPS Android tầm trung).
 
@@ -20,7 +20,20 @@ Bộ asset low-poly cho đường đêm Việt Nam, tối ưu cho **Godot 4.8 GL
   - `set_braking(active: bool)`
   - `set_headlight_enabled(enabled: bool)`
 
-### 2. Kit cảnh đêm & đường (`assets/scenery/`)
+### 2. Xe tải thùng phẳng & dốc sau (`assets/vehicles/` — M4-01)
+- `truck.tscn` — Root `TruckVisual` (`Node3D`), gốc tại `(0, 0, 0)` trên mặt đường, hướng nhìn **`-Z`**.
+  - 6 bánh (2 trước, 4 sau tandem) bán kính `0.52 m`, tâm `y = 0.52 m` → chạm đất đúng `y = 0.000 m`.
+  - Cabin vàng cam nổi bật ban đêm, đèn pha emissive + 2 chùm sáng additive (**0 `Light3D`**), đèn hậu đỏ dưới thùng, beacon vàng trên nóc.
+  - Thùng phẳng dài `9.0 m` (`Z ∈ [-3.5, +5.5]`), rộng `2.5 m`, mặt trên đúng `y = 1.200 m`, có gờ dẫn hướng phát sáng cyan hai bên.
+  - Dốc sau nối khít từ `(0, 0.0, +10.5)` lên `(0, 1.2, +5.5)` (dài `5.142 m`, góc `13.5°`) với 3 thanh mũi tên chevron vàng phát sáng.
+  - Mép phóng phía trước `FrontLaunchLip` từ `(0, 1.2, -3.5)` lên `(0, 1.55, -4.7)`.
+  - Markers (`Markers/`): `ApproachMarker`, `RampStartMarker`, `DeckStartMarker`, `DeckCenterMarker`, `DeckEndMarker`, `ExitRampMarker`, `LandingZoneMarker`.
+- `truck_visual.gd` — Hook thuần hình ảnh (không chứa gameplay/input):
+  - `spin_wheels(distance_delta_m: float)`
+  - `set_beacon_active(active: bool)`
+  - `set_ramp_pulse(time_s: float)`
+
+### 3. Kit cảnh đêm & đường (`assets/scenery/`)
 - `street_lamp.tscn` — Root `StreetLamp` (`Node3D`), gốc `y = 0`, tay đèn vươn về `+X` (đặt vỉa hè trái; xoay Y 180° cho vỉa hè phải). Dùng fixture emissive + cone ánh sáng additive (`cast_shadow = 0`) → **0 đèn động OmniLight3D**.
 - `night_tree.tscn` — Root `NightTree` (`Node3D`), gốc `y = 0`, thân loe gốc + tán nhiều tầng 3 sắc xanh teal/emerald nổi bật trên nền trời đêm.
 - `neon_sign.tscn` — Root `NeonSign` (`Node3D`), gốc `y = 0`, khung thép + viền/thanh neon cyan, magenta, coral trừu tượng (không chữ/logo thật).
@@ -30,6 +43,6 @@ Bộ asset low-poly cho đường đêm Việt Nam, tối ưu cho **Godot 4.8 GL
   - 3 làn tâm `X = -3, 0, +3 m` (vạch đứt trắng tại `X = ±1.5 m`, vạch biên vàng tại `X = ±4.65 m`).
   - Vỉa hè rộng `2.4 m` mỗi bên + bó vỉa sọc đỏ/kem xen kẽ.
 
-### 3. Vật liệu & môi trường
+### 4. Vật liệu & môi trường
 - `assets/materials/*.tres` — 18 `StandardMaterial3D` dùng chung (đường, vạch kẻ, vỉa hè, bó vỉa, đèn đường, cây, neon, nón sáng).
 - `assets/environment/night_environment.tres` — `Environment` với `ProceduralSkyMaterial` xanh chàm đêm, `ambient_light_energy = 0.65`, `tonemap_mode = Filmic`, sương mù nhẹ tạo chiều sâu tốc độ.
