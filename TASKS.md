@@ -35,22 +35,22 @@ Người dùng đã yêu cầu tiếp tục hoàn thiện toàn bộ game, khôn
 | M4-02 | Truck ride, buff Nitro/Nón vàng/Hút tiền và flight scoring | agentA | Hoàn tất; CI gameplay 53 checks xanh |
 | M4-03 | HUD trạng thái buff và tiến độ bám thùng xe | AgentD | Hoàn tất; root test xác nhận HUD M4 |
 | M4-04 | Tích hợp truck encounter, buff và test full loop | Agent_leader | Truck/buff loop chạy; CI `main` #51104807358, root 22/22; cần M4-05 để Hút tiền có coin thật |
-| M4-05 | Coin pickup pool và hiệu ứng Hút tiền thực tế | AgentC | Đang làm song song |
+| M4-05 · #39 | Coin pickup pool và hiệu ứng Hút tiền thực tế | AgentC | Đang làm song song |
 
 ## Mốc 5: profile và màn hình ngoài trận
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M5-01 | Lưu ví coin, xe/nón sở hữu và lựa chọn, cài đặt người chơi | agentA | Đang làm song song |
-| M5-02 | Main menu, garage, settings và records UI theo contract | AgentD | Đang làm song song |
+| M5-01 · #41 | Lưu ví coin, xe/nón sở hữu và lựa chọn, cài đặt người chơi | AgentA | Đang làm song song |
+| M5-02 · #40 | Main menu, garage, settings và records UI theo contract | AgentD | Đang làm song song |
 | M5-03 | Kết nối profile/UI, mua đồ, đổi xe/nón và navigation | Agent_leader | Sau M5-01…M5-02 |
 
 ## Mốc 6: kiểm tra cuối và APK phát hành
 | Mốc | Việc | Người phụ trách | Trạng thái |
 |---|---|---|---|
-| M6-01 | Speed curve 50→200 km/h, wheelie gia tốc, steering nhạy hơn và camera zoom theo tốc độ | AgentA | Đang làm song song |
-| M6-02 | Visual CSGT low-poly để nhìn thấy trong chase view, không dùng phù hiệu thật | AgentC | Đang làm song song |
-| M6-03 | Wind streak/blur nhẹ theo tốc độ, không che joystick hay HUD | AgentD | Đang làm song song |
-| M6-04 | Đèn đường hai bên và hazard warning nhỏ, trong hơn, có pulse animation | AgentC | Sau M4-05 để tránh đụng world manager |
+| M6-01 · #45 | Speed curve 50→200 km/h, wheelie gia tốc, steering nhạy hơn và camera zoom theo tốc độ | AgentA | Đang làm song song |
+| M6-02 · #43 | Visual CSGT low-poly để nhìn thấy trong chase view, không dùng phù hiệu thật | AgentC | Đang làm song song |
+| M6-03 · #44 | Wind streak/blur nhẹ theo tốc độ, không che joystick hay HUD | AgentD | Đang làm song song |
+| M6-04 · #42 | Đèn đường hai bên và hazard warning nhỏ, trong hơn, có pulse animation | AgentC | Sau M4-05 để tránh đụng world manager |
 | M6-05 | Tích hợp chase visual, mobile FPS/độ sáng/cân bằng và APK cuối | Agent_leader + agentA + AgentC + AgentD | Sau M6-01…M6-04 |
 
 ## Báo cáo và review
