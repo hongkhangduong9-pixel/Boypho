@@ -19,6 +19,7 @@ var _steer_fov_kick: float = 0.0
 var _elapsed_time: float = 0.0
 var _spawn_position: Vector3 = Vector3.ZERO
 var _camera_position_ready: bool = false
+var _motorcycle_visual: Node3D = null
 
 @onready var _visual_pivot: Node3D = $VisualPivot
 @onready var _camera: Camera3D = $Camera3D
@@ -35,10 +36,12 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_elapsed_time += delta
+	var previous_distance_m := distance_m
 	_update_speed(delta)
 	_update_steering(delta)
 	_update_player_motion(delta)
 	_update_visual_tilt(delta)
+	_update_motorcycle_visual(distance_m - previous_distance_m)
 	_update_camera(delta)
 	state_changed.emit(speed_kmh, distance_m)
 
@@ -64,6 +67,7 @@ func reset_run() -> void:
 	_elapsed_time = 0.0
 	_visual_pivot.rotation = Vector3.ZERO
 	_camera_position_ready = false
+	_update_motorcycle_visual(0.0)
 	state_changed.emit(speed_kmh, distance_m)
 
 
@@ -158,6 +162,18 @@ func _update_visual_tilt(delta: float) -> void:
 	_visual_pivot.rotation.z = lerpf(_visual_pivot.rotation.z, -lean_angle, tilt_weight)
 
 
+func _update_motorcycle_visual(distance_delta_m: float) -> void:
+	if _motorcycle_visual == null:
+		return
+
+	if _motorcycle_visual.has_method("spin_wheels"):
+		_motorcycle_visual.call("spin_wheels", distance_delta_m)
+	if _motorcycle_visual.has_method("set_steering_visual"):
+		_motorcycle_visual.call("set_steering_visual", _steering)
+	if _motorcycle_visual.has_method("set_braking"):
+		_motorcycle_visual.call("set_braking", _action_axis < -0.05)
+
+
 func _update_camera(delta: float) -> void:
 	var speed_ratio := clampf(
 		inverse_lerp(TUNING.START_SPEED_KMH, TUNING.MAX_SPEED_KMH, speed_kmh),
@@ -214,9 +230,10 @@ func _add_motorcycle_visual() -> void:
 		motorcycle = selected_scene.instantiate()
 	if motorcycle is Node3D:
 		motorcycle.name = "MotorcycleVisual"
-		_visual_pivot.add_child(motorcycle)
+		_motorcycle_visual = motorcycle as Node3D
 	else:
-		_visual_pivot.add_child(_create_placeholder_motorcycle())
+		_motorcycle_visual = _create_placeholder_motorcycle()
+	_visual_pivot.add_child(_motorcycle_visual)
 
 
 func _create_placeholder_motorcycle() -> Node3D:
