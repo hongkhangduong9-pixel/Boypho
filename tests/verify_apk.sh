@@ -216,6 +216,12 @@ if [[ -n "$AAPT2" && -x "$AAPT2" ]]; then
     else
       fail "thiếu activity/activity-alias khởi chạy (cần MAIN + LAUNCHER, exported=true, target hợp lệ)"
     fi
+
+    if grep -Eq 'screenOrientation\(0x0101001e\)=0([[:space:]]|$)' <<<"$XMLTREE"; then
+      pass "APK khóa màn hình ngang (android:screenOrientation=0)"
+    else
+      fail "APK không khóa màn hình ngang (cần android:screenOrientation=0)"
+    fi
   else
     fail "aapt2 dump xmltree lỗi"
   fi
