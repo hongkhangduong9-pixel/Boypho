@@ -5,8 +5,8 @@ Mục tiêu: project Godot 4.8 mở được scene 3D trống; GitHub Actions ex
 
 | ID | Người nhận | Việc | File sở hữu | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|
-| M1-01 | Agent_leader | Tạo project Godot tối thiểu, main scene trống và export preset Android khớp contract. | `project.godot`, `scenes/`, `export_presets.cfg` | GAME_SPEC, INTERFACES | Đã dựng; chờ CI smoke test |
-| M1-02 | agent_E | Tạo workflow GitHub Actions dùng Godot 4.8 stable để import, chạy smoke test headless và export APK debug; lưu APK thành artifact. | `.github/workflows/`, `tests/` | M1-01 | Chưa giao |
+| M1-01 | Agent_leader | Tạo project Godot tối thiểu, main scene trống và export preset Android khớp contract. | `project.godot`, `scenes/`, `export_presets.cfg` | GAME_SPEC, INTERFACES | Đạt; smoke test và export APK pass trong CI #51046592787 |
+| M1-02 | agent_E | Tạo workflow GitHub Actions dùng Godot 4.8 stable để import, chạy smoke test headless và export APK debug; lưu APK thành artifact. | `.github/workflows/`, `tests/` | M1-01 | Đạt; CI xanh #51046592787, artifact APK đã tạo |
 
 ## Backlog sau khi duyệt mốc trước
 | Mốc | Việc | Người phụ trách | Trạng thái |
