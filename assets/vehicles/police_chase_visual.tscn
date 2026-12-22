@@ -1,0 +1,339 @@
+[gd_scene load_steps=42 format=3]
+
+[ext_resource type="Script" path="res://assets/vehicles/police_chase_visual.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/materials/headlight_beam_mat.tres" id="2_beam"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_tire"]
+albedo_color = Color(0.08, 0.09, 0.11, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_rim"]
+albedo_color = Color(0.62, 0.67, 0.74, 1)
+metallic = 0.78
+roughness = 0.28
+
+[sub_resource type="StandardMaterial3D" id="Mat_body_white"]
+albedo_color = Color(0.92, 0.94, 0.97, 1)
+metallic = 0.18
+roughness = 0.26
+
+[sub_resource type="StandardMaterial3D" id="Mat_stripe_blue"]
+albedo_color = Color(0.12, 0.38, 0.86, 1)
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Mat_stripe_yellow"]
+shading_mode = 0
+albedo_color = Color(0.98, 0.84, 0.18, 1)
+emission_enabled = true
+emission = Color(0.96, 0.78, 0.14, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_frame_dark"]
+albedo_color = Color(0.15, 0.17, 0.22, 1)
+metallic = 0.55
+roughness = 0.46
+
+[sub_resource type="StandardMaterial3D" id="Mat_chrome"]
+albedo_color = Color(0.76, 0.8, 0.88, 1)
+metallic = 0.86
+roughness = 0.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_visor"]
+transparency = 1
+albedo_color = Color(0.32, 0.58, 0.86, 0.46)
+roughness = 0.14
+
+[sub_resource type="StandardMaterial3D" id="Mat_headlight"]
+shading_mode = 0
+albedo_color = Color(1, 0.97, 0.86, 1)
+emission_enabled = true
+emission = Color(1, 0.95, 0.78, 1)
+emission_energy_multiplier = 4.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_siren_red"]
+shading_mode = 0
+albedo_color = Color(1, 0.18, 0.18, 1)
+emission_enabled = true
+emission = Color(1, 0.12, 0.12, 1)
+emission_energy_multiplier = 4.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_siren_blue"]
+shading_mode = 0
+albedo_color = Color(0.18, 0.56, 1, 1)
+emission_enabled = true
+emission = Color(0.12, 0.52, 1, 1)
+emission_energy_multiplier = 4.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_halo_red"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.18, 0.18, 0.28)
+
+[sub_resource type="StandardMaterial3D" id="Mat_halo_blue"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+albedo_color = Color(0.16, 0.56, 1, 0.28)
+
+[sub_resource type="StandardMaterial3D" id="Mat_uniform_tan"]
+albedo_color = Color(0.76, 0.67, 0.46, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Mat_vest_neon"]
+shading_mode = 0
+albedo_color = Color(0.82, 0.95, 0.22, 1)
+emission_enabled = true
+emission = Color(0.78, 0.92, 0.18, 1)
+emission_energy_multiplier = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Mat_trousers"]
+albedo_color = Color(0.14, 0.16, 0.22, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Mat_helmet_visor"]
+albedo_color = Color(0.08, 0.11, 0.16, 1)
+metallic = 0.68
+roughness = 0.15
+
+[sub_resource type="CylinderMesh" id="Mesh_tire"]
+material = SubResource("Mat_tire")
+top_radius = 0.31
+bottom_radius = 0.31
+height = 0.15
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_rim"]
+material = SubResource("Mat_rim")
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.16
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="Mesh_frame"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.28, 0.36, 1.18)
+
+[sub_resource type="BoxMesh" id="Mesh_fairing"]
+material = SubResource("Mat_body_white")
+size = Vector3(0.56, 0.46, 0.88)
+
+[sub_resource type="BoxMesh" id="Mesh_stripe_side"]
+material = SubResource("Mat_stripe_blue")
+size = Vector3(0.58, 0.12, 0.82)
+
+[sub_resource type="BoxMesh" id="Mesh_pannier"]
+material = SubResource("Mat_body_white")
+size = Vector3(0.24, 0.36, 0.56)
+
+[sub_resource type="BoxMesh" id="Mesh_pannier_stripe"]
+material = SubResource("Mat_stripe_yellow")
+size = Vector3(0.26, 0.08, 0.54)
+
+[sub_resource type="BoxMesh" id="Mesh_crash_bar"]
+material = SubResource("Mat_chrome")
+size = Vector3(0.76, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="Mesh_windshield"]
+material = SubResource("Mat_visor")
+size = Vector3(0.48, 0.42, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh_headlight"]
+material = SubResource("Mat_headlight")
+size = Vector3(0.28, 0.16, 0.06)
+
+[sub_resource type="CylinderMesh" id="Mesh_headlight_beam"]
+material = ExtResource("2_beam")
+top_radius = 0.18
+bottom_radius = 1.65
+height = 7.0
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="Mesh_lightbar_pole"]
+material = SubResource("Mat_chrome")
+size = Vector3(0.06, 0.72, 0.06)
+
+[sub_resource type="BoxMesh" id="Mesh_lightbar_base"]
+material = SubResource("Mat_frame_dark")
+size = Vector3(0.68, 0.08, 0.16)
+
+[sub_resource type="BoxMesh" id="Mesh_beacon_red"]
+material = SubResource("Mat_siren_red")
+size = Vector3(0.28, 0.14, 0.18)
+
+[sub_resource type="BoxMesh" id="Mesh_beacon_blue"]
+material = SubResource("Mat_siren_blue")
+size = Vector3(0.28, 0.14, 0.18)
+
+[sub_resource type="SphereMesh" id="Mesh_halo_red"]
+material = SubResource("Mat_halo_red")
+radius = 0.42
+height = 0.78
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="Mesh_halo_blue"]
+material = SubResource("Mat_halo_blue")
+radius = 0.42
+height = 0.78
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="Mesh_torso"]
+material = SubResource("Mat_uniform_tan")
+size = Vector3(0.4, 0.5, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_vest"]
+material = SubResource("Mat_vest_neon")
+size = Vector3(0.42, 0.22, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh_legs"]
+material = SubResource("Mat_trousers")
+size = Vector3(0.36, 0.36, 0.46)
+
+[sub_resource type="SphereMesh" id="Mesh_helmet"]
+material = SubResource("Mat_body_white")
+radius = 0.175
+height = 0.33
+radial_segments = 12
+rings = 8
+
+[sub_resource type="BoxMesh" id="Mesh_helmet_visor"]
+material = SubResource("Mat_helmet_visor")
+size = Vector3(0.26, 0.11, 0.08)
+
+[node name="PoliceChaseVisual" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Wheels" type="Node3D" parent="."]
+
+[node name="RearWheel" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0.72)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/RearWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/RearWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="FrontWheel" type="Node3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, -0.74)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/FrontWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_tire")
+
+[node name="Rim" type="MeshInstance3D" parent="Wheels/FrontWheel"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_rim")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="FrameCore" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+mesh = SubResource("Mesh_frame")
+
+[node name="FrontFairing" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 0.966, -0.259, 0, 0.259, 0.966, 0, 0.86, -0.44)
+mesh = SubResource("Mesh_fairing")
+
+[node name="FairingStripe" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 0.966, -0.259, 0, 0.259, 0.966, 0, 0.86, -0.44)
+mesh = SubResource("Mesh_stripe_side")
+
+[node name="CrashBar" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, -0.32)
+mesh = SubResource("Mesh_crash_bar")
+
+[node name="PannierLeft" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0.72, 0.62)
+mesh = SubResource("Mesh_pannier")
+
+[node name="PannierStripeLeft" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0.72, 0.62)
+cast_shadow = 0
+mesh = SubResource("Mesh_pannier_stripe")
+
+[node name="PannierRight" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.72, 0.62)
+mesh = SubResource("Mesh_pannier")
+
+[node name="PannierStripeRight" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.72, 0.62)
+cast_shadow = 0
+mesh = SubResource("Mesh_pannier_stripe")
+
+[node name="Windshield" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 0.906, -0.423, 0, 0.423, 0.906, 0, 1.24, -0.66)
+cast_shadow = 0
+mesh = SubResource("Mesh_windshield")
+
+[node name="Headlight" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -0.88)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight")
+
+[node name="HeadlightBeam" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 0.13, -0.991, 0, 0.991, 0.13, 0, 0.48, -4.35)
+cast_shadow = 0
+mesh = SubResource("Mesh_headlight_beam")
+
+[node name="Lightbar" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0.78)
+
+[node name="Pole" type="MeshInstance3D" parent="Lightbar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("Mesh_lightbar_pole")
+
+[node name="BarBase" type="MeshInstance3D" parent="Lightbar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+mesh = SubResource("Mesh_lightbar_base")
+
+[node name="BeaconRed" type="MeshInstance3D" parent="Lightbar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.84, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_beacon_red")
+
+[node name="BeaconBlue" type="MeshInstance3D" parent="Lightbar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.84, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_beacon_blue")
+
+[node name="RedHalo" type="MeshInstance3D" parent="Lightbar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.84, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_halo_red")
+
+[node name="BlueHalo" type="MeshInstance3D" parent="Lightbar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.84, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_halo_blue")
+
+[node name="Rider" type="Node3D" parent="."]
+
+[node name="Legs" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.14)
+mesh = SubResource("Mesh_legs")
+
+[node name="Torso" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 1.24, 0.08)
+mesh = SubResource("Mesh_torso")
+
+[node name="ReflectiveVest" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 1.26, 0.08)
+cast_shadow = 0
+mesh = SubResource("Mesh_vest")
+
+[node name="Helmet" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0.0)
+mesh = SubResource("Mesh_helmet")
+
+[node name="HelmetVisor" type="MeshInstance3D" parent="Rider"]
+transform = Transform3D(1, 0, 0, 0, 0.985, -0.174, 0, 0.174, 0.985, 0, 1.62, -0.15)
+mesh = SubResource("Mesh_helmet_visor")
