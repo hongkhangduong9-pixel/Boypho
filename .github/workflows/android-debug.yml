@@ -110,6 +110,10 @@ jobs:
       - name: Import project + smoke test (headless)
         run: bash tests/run_smoke.sh
 
+      - name: M2 headless integration tests
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/m2_integration_test.gd
+
       - name: Regression test verify_apk.sh (không cần SDK)
         run: bash tests/test_verify_apk.sh
 
