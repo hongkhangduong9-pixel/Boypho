@@ -6,8 +6,8 @@ Endless runner 3D, góc nhìn thứ 3, camera bám sau xe, chơi màn hình ngan
 
 ### Cảm giác tốc độ (ưu tiên số 1)
 
-- Xe tự lên ga, tốc độ tăng dần theo quãng đường (khởi điểm 60, tối đa khoảng 200 km/h).
-- Camera thấp, sát xe; góc nhìn (FOV) nở rộng theo tốc độ; rung nhẹ khi rất nhanh.
+- Xe chạy nền 50 km/h; giữ joystick hành động lên để bốc đầu và gia tốc tới tối đa 200 km/h. Thả ra thì xe giảm dần về 50 km/h.
+- Lái phản hồi nhanh ở tốc độ thấp và khó kiểm soát hơn khi nhanh. Camera gần xe lúc chậm, lùi xa và mở FOV theo tốc độ; rung nhẹ khi rất nhanh.
 - Đèn đường và vạch kẻ lướt qua liên tục, vệt gió ở rìa màn hình, tiếng gió và tiếng máy cao dần.
 
 ### Lái bằng joystick ảo

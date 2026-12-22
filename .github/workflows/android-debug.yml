@@ -134,6 +134,10 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/m4_integration_test.gd
 
+      - name: M4 coin pool and magnet tests
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://world/test_coins_headless.gd
+
       - name: M6 player speed and camera tests
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/m6_player_feel_test.gd
