@@ -20,8 +20,6 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_build_materials()
-	for index in range(SEGMENT_COUNT):
-		_segments.append(_make_segment(index))
 	reset_world()
 
 
@@ -30,7 +28,13 @@ func reset_world(seed: int = -1) -> void:
 		_rng.randomize()
 	else:
 		_rng.seed = seed
-	for index in range(_segments.size()):
+	# Rebuild scenery after seeding so the same seed gives the same layout.
+	for segment in _segments:
+		remove_child(segment)
+		segment.free()
+	_segments.clear()
+	for index in range(SEGMENT_COUNT):
+		_segments.append(_make_segment(index))
 		_segments[index].position.z = -float(index) * SEGMENT_LENGTH_M
 
 
@@ -107,13 +111,6 @@ func _add_scenery(segment: Node3D, segment_index: int) -> void:
 			_add_box(post, "Post", Vector3(0.12, 4.0, 0.12), Vector3(0, 2.0, 0), _materials["shoulder"])
 			_add_box(post, "Arm", Vector3(0.9, 0.1, 0.1), Vector3(-side * 0.4, 3.95, 0), _materials["shoulder"])
 			_add_box(post, "Glow", Vector3(0.42, 0.12, 0.32), Vector3(-side * 0.78, 3.88, 0), _materials["lamp"])
-			var light := OmniLight3D.new()
-			light.name = "LampLight"
-			light.position = Vector3(-side * 0.78, 3.75, 0)
-			light.light_color = Color(0.22, 0.62, 0.82)
-			light.light_energy = 0.65
-			light.omni_range = 8.0
-			post.add_child(light)
 
 
 func _add_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
