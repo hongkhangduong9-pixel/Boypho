@@ -5,6 +5,7 @@ extends SceneTree
 
 const PURSUIT_SCENE := preload("res://gameplay/pursuit_controller.tscn")
 const SCORE_SCRIPT := preload("res://gameplay/run_score.gd")
+const TEST_RECORD_PATH := "user://m3-gameplay-test-records.cfg"
 
 var _checks := 0
 var _failures := 0
@@ -85,7 +86,9 @@ func _test_pursuit() -> void:
 
 func _test_score() -> void:
 	print("-- Distance, coins, near-miss combo and flight score")
+	_remove_test_record()
 	var score := SCORE_SCRIPT.new() as Node
+	score.set("record_path", TEST_RECORD_PATH)
 	score.connect("score_changed", Callable(self, "_on_score_changed"))
 	root.add_child(score)
 
@@ -115,12 +118,33 @@ func _test_score() -> void:
 	score.call("add_coins", 10)
 	_check(final_score == 465, "finish_run trả điểm cuối")
 	_check(int(score.get("score")) == final_score, "điểm khóa sau khi kết thúc lượt")
-
-	score.call("start_run")
-	_check(int(score.get("score")) == 0, "start_run reset dữ liệu lượt")
-	_check(int(score.get("near_miss_combo")) == 0, "start_run reset combo")
+	_check(int(score.get("record")) == final_score, "kỷ lục mới được lưu sau khi kết thúc")
 	root.remove_child(score)
 	score.free()
+
+	var next_run := SCORE_SCRIPT.new() as Node
+	next_run.set("record_path", TEST_RECORD_PATH)
+	root.add_child(next_run)
+	_check(int(next_run.get("record")) == final_score, "kỷ lục còn sau khi tạo RunScore mới")
+	next_run.call("start_run")
+	_check(int(next_run.get("score")) == 0, "start_run reset dữ liệu lượt")
+	_check(int(next_run.get("near_miss_combo")) == 0, "start_run reset combo")
+	next_run.call("add_distance", 10.0)
+	next_run.call("finish_run")
+	_check(int(next_run.get("record")) == final_score, "điểm thấp hơn không ghi đè kỷ lục")
+	next_run.call("start_run")
+	next_run.call("add_distance", 500.0)
+	next_run.call("finish_run")
+	_check(int(next_run.get("record")) == 500, "kỷ lục tăng khi đạt điểm cao hơn")
+	root.remove_child(next_run)
+	next_run.free()
+	_remove_test_record()
+
+
+func _remove_test_record() -> void:
+	var absolute_path := ProjectSettings.globalize_path(TEST_RECORD_PATH)
+	if FileAccess.file_exists(TEST_RECORD_PATH):
+		DirAccess.remove_absolute(absolute_path)
 
 
 func _check(condition: bool, description: String) -> void:

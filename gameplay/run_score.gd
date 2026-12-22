@@ -8,19 +8,29 @@ const COIN_SCORE_VALUE := 100
 const MAX_NEAR_MISS_MULTIPLIER := 3.0
 const NEAR_MISS_COMBO_STEP := 0.25
 const COMBO_DECAY_DISTANCE_M := 180.0
+const DEFAULT_RECORD_PATH := "user://records.cfg"
+const RECORD_SECTION := "run"
+const RECORD_KEY := "high_score"
 
 var score: int = 0
+var record: int = 0
 var distance_m: float = 0.0
 var coins: int = 0
 var near_miss_points: int = 0
 var flight_distance_m: float = 0.0
 var near_miss_combo: int = 0
+var record_path: String = DEFAULT_RECORD_PATH
 
 var _distance_since_near_miss_m: float = 0.0
 var _run_finished: bool = false
 
 
+func _ready() -> void:
+	record = _load_record()
+
+
 func start_run() -> void:
+	record = _load_record()
 	score = 0
 	distance_m = 0.0
 	coins = 0
@@ -80,6 +90,12 @@ func add_flight_distance(meters: float) -> void:
 
 func finish_run() -> int:
 	_run_finished = true
+	var stored_record := _load_record()
+	if score > stored_record:
+		record = score
+		_save_record(record)
+	else:
+		record = stored_record
 	return score
 
 
@@ -89,3 +105,19 @@ func _add_score(points: int) -> void:
 
 	score += points
 	score_changed.emit(score)
+
+
+func _load_record() -> int:
+	var config := ConfigFile.new()
+	if config.load(record_path) != OK:
+		return 0
+	return maxi(int(config.get_value(RECORD_SECTION, RECORD_KEY, 0)), 0)
+
+
+func _save_record(value: int) -> bool:
+	var config := ConfigFile.new()
+	var load_error := config.load(record_path)
+	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
+		return false
+	config.set_value(RECORD_SECTION, RECORD_KEY, maxi(value, 0))
+	return config.save(record_path) == OK
