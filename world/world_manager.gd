@@ -37,8 +37,10 @@ const COIN_ROW_SPACING_M := 26.0
 const COIN_IN_LINE_SPACING_M := 4.2
 const COIN_HEIGHT_M := 0.95
 const COIN_COLLECT_HALF_WIDTH_M := 1.05
-const MAGNET_RADIUS_Z := 16.0 # >= 14.0 m vertical attraction across all 3 lanes.
-const MAGNET_PULL_SPEED_MPS := 24.0
+const MAGNET_RADIUS_Z := 18.0 # >= 14.0 m vertical attraction across all 3 lanes.
+const MAGNET_PULL_SPEED_MPS := 36.0
+const MAGNET_COLLECT_HALF_WIDTH_M := 1.25
+const MAGNET_COLLECT_HALF_LEN_M := 1.6
 
 const HAZARD_KINDS_LIGHT := [HazardVisuals.HAZARD_POTHOLE, HazardVisuals.HAZARD_BRANCH]
 const HAZARD_KINDS_HEAVY := [
@@ -584,18 +586,16 @@ func _advance_coins(delta: float, distance: float) -> void:
 		var new_z: float = prev_z + distance
 		var collected: bool = false
 
-		if _magnet_active and new_z >= -MAGNET_RADIUS_Z and new_z <= 2.5:
+		var was_magnetized: bool = bool(entry["magnetized"])
+		if _magnet_active and (was_magnetized or (new_z >= -MAGNET_RADIUS_Z and new_z <= 3.0)):
 			entry["magnetized"] = true
-			var to_player := Vector3(_player_x - coin_x, COIN_HEIGHT_M - coin_y, -new_z)
-			var dist_to_player: float = to_player.length()
-			var pull_step: float = MAGNET_PULL_SPEED_MPS * delta
-			if dist_to_player <= maxf(pull_step, 1.1):
+			var pull_x: float = maxf(absf(_player_x - coin_x) * clampf(delta * 10.0, 0.0, 1.0), MAGNET_PULL_SPEED_MPS * delta)
+			coin_x = move_toward(coin_x, _player_x, pull_x)
+			coin_y = move_toward(coin_y, COIN_HEIGHT_M, 14.0 * delta)
+			# Home toward Z=0 without letting high road speed shoot the coin past the bike.
+			new_z = move_toward(prev_z, 0.0, maxf(distance, MAGNET_PULL_SPEED_MPS * delta))
+			if absf(coin_x - _player_x) <= MAGNET_COLLECT_HALF_WIDTH_M and absf(new_z) <= MAGNET_COLLECT_HALF_LEN_M:
 				collected = true
-			else:
-				var dir: Vector3 = to_player / dist_to_player
-				coin_x += dir.x * pull_step
-				coin_y += dir.y * pull_step
-				new_z += dir.z * pull_step
 		elif not _magnet_active:
 			var crossed_player: bool = (new_z + 0.55 >= 0.0) and (prev_z - 0.55 <= 0.0)
 			if crossed_player and absf(coin_x - _player_x) <= COIN_COLLECT_HALF_WIDTH_M:
