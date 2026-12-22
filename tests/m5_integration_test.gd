@@ -46,7 +46,6 @@ func _run() -> void:
 	profile.call("_load_profile")
 	_check(menu.visible and paused, "app opens into a paused main menu")
 	profile.call("add_coins", 200)
-	await process_frame
 	_check(menu.get_wallet_balance() == 200, "profile wallet updates the main menu")
 
 	game_root.call("_open_garage")
@@ -76,7 +75,7 @@ func _run() -> void:
 	_check(paused and menu.visible, "game over menu action returns to the main menu")
 
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), false)
-	root.paused = false
+	paused = false
 	root.remove_child(game_root)
 	game_root.free()
 	_finish()
