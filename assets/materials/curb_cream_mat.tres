@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "CurbCream"
+albedo_color = Color(0.84, 0.81, 0.74, 1)
+roughness = 0.85

@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "FoliageDark"
+albedo_color = Color(0.118, 0.285, 0.235, 1)
+roughness = 0.88
