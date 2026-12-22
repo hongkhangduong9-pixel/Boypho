@@ -26,6 +26,7 @@ const BUFF_NITRO: StringName = &"nitro"
 const BUFF_HELMET: StringName = &"helmet"
 const BUFF_MAGNET: StringName = &"magnet"
 
+@onready var wind_streaks: Control = $WindStreaks
 @onready var safe_root: Control = $SafeRoot
 @onready var speed_label: Label = $SafeRoot/TopBar/SpeedBadge/SpeedLabel
 @onready var pursuit_label: Label = $SafeRoot/TopBar/CenterRow/PursuitPanel/PursuitMargin/PursuitRow/PursuitLabel
@@ -104,6 +105,8 @@ func set_speed(value: float) -> void:
 	_speed_kmh = maxf(0.0, value)
 	if is_node_ready() and speed_label != null:
 		speed_label.text = "%d km/h" % int(roundf(_speed_kmh))
+	if is_node_ready() and wind_streaks != null:
+		wind_streaks.call("set_speed", _speed_kmh)
 
 
 ## Cập nhật thanh khoảng cách CSGT chuẩn hóa trong [0, 1] (0: bị bắt, 1: an toàn).
@@ -142,12 +145,17 @@ func set_buff(buff_id: StringName, remaining_s: float) -> void:
 		_buff_remaining_s = 0.0
 		if is_node_ready() and buff_badge != null:
 			buff_badge.visible = false
+		if is_node_ready() and wind_streaks != null:
+			wind_streaks.call("set_nitro_active", false)
 		return
 
 	_active_buff_id = normalized_id
 	_buff_remaining_s = safe_remaining
 	if not is_node_ready():
 		return
+
+	if wind_streaks != null:
+		wind_streaks.call("set_nitro_active", _active_buff_id == BUFF_NITRO)
 
 	var accent: Color = _get_buff_color(_active_buff_id)
 	var display_name: String = _get_buff_label(_active_buff_id)
@@ -198,6 +206,8 @@ func show_game_over(score: int, record: int, reason: String = DEFAULT_REASON) ->
 			record_title_label.add_theme_color_override("font_color", Color(0.68, 0.78, 0.90, 1.0))
 			record_value_label.add_theme_color_override("font_color", COLOR_TEXT_NORMAL)
 		game_over_overlay.visible = true
+	if is_node_ready() and wind_streaks != null:
+		wind_streaks.call("reset")
 
 
 ## Ẩn bảng kết thúc lượt khi chơi lại.
@@ -261,6 +271,12 @@ func is_ride_panel_visible() -> bool:
 	if ride_panel == null:
 		return false
 	return ride_panel.visible
+
+
+func get_wind_intensity() -> float:
+	if wind_streaks == null:
+		return 0.0
+	return float(wind_streaks.call("get_intensity"))
 
 
 func _get_buff_label(buff_id: StringName) -> String:

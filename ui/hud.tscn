@@ -1,6 +1,7 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_script"]
+[ext_resource type="Script" path="res://ui/wind_streaks.gd" id="2_wind"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_speed_bg"]
 content_margin_left = 18.0
@@ -159,6 +160,17 @@ corner_radius_bottom_left = 7
 [node name="HUD" type="CanvasLayer"]
 layer = 11
 script = ExtResource("1_script")
+
+[node name="WindStreaks" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_wind")
 
 [node name="SafeRoot" type="Control" parent="."]
 layout_mode = 3
