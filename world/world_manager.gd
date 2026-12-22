@@ -1,33 +1,74 @@
 class_name WorldManager
 extends Node3D
 
-## A small pooled night-road loop. The player stays near Z=0 while segments
-## travel toward +Z and are recycled behind the far end of the road.
+## Pooled night-road loop with optional fair three-lane hazards for M3.
+## The player stays near Z=0 while road segments and hazards travel toward +Z.
 
 signal coin_collected(amount: int)
 signal near_miss(points: int)
 signal obstacle_hit(severity: int)
+
+const HazardVisuals := preload("res://world/hazard_visuals.gd")
 
 const ROAD_WIDTH_M := 10.0
 const SEGMENT_LENGTH_M := 48.0
 const SEGMENT_COUNT := 6
 const LANE_CENTERS := [-3.0, 0.0, 3.0]
 
+const HAZARD_SPAWN_Z := -190.0
+const HAZARD_FIRST_Z := -95.0
+const HAZARD_DESPAWN_Z := 18.0
+const WARNING_DISTANCE_M := 64.0 # >= 1.0 s warning at 200 km/h (55.56 m/s).
+const ROW_SPACING_START_M := 52.0
+const ROW_SPACING_MIN_M := 36.0
+const ROW_SPACING_RAMP_DISTANCE_M := 2500.0
+const PLAYER_HALF_WIDTH_M := 0.42
+const NEAR_MISS_MARGIN_M := 0.95
+const NEAR_MISS_POINTS_LIGHT := 25
+const NEAR_MISS_POINTS_HEAVY := 50
+const HAZARD_SEED_SALT := 0x5A3C9
+
+const HAZARD_KINDS_LIGHT := [HazardVisuals.HAZARD_POTHOLE, HazardVisuals.HAZARD_BRANCH]
+const HAZARD_KINDS_HEAVY := [
+	HazardVisuals.HAZARD_CART,
+	HazardVisuals.HAZARD_CAR,
+	HazardVisuals.HAZARD_DOG,
+]
+
 var _segments: Array[Node3D] = []
 var _materials: Dictionary = {}
+var _hazard_materials: Dictionary = {}
+var _hazard_container: Node3D = null
+var _active_hazards: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
+var _hazard_rng := RandomNumberGenerator.new()
+
+var _hazards_enabled: bool = false
+var _player_x: float = 0.0
+var _distance_since_spawn_m: float = 0.0
+var _total_distance_m: float = 0.0
+var _next_row_spacing_m: float = ROW_SPACING_START_M
+var _last_open_lane: int = 1
+var _warning_pulse_time: float = 0.0
+var _row_counter: int = 0
 
 
 func _ready() -> void:
 	_build_materials()
+	_hazard_materials = HazardVisuals.create_materials()
+	_hazard_container = Node3D.new()
+	_hazard_container.name = "Hazards"
+	add_child(_hazard_container)
 	reset_world()
 
 
 func reset_world(seed: int = -1) -> void:
 	if seed < 0:
 		_rng.randomize()
+		_hazard_rng.randomize()
 	else:
 		_rng.seed = seed
+		_hazard_rng.seed = seed ^ HAZARD_SEED_SALT
 	# Rebuild scenery after seeding so the same seed gives the same layout.
 	for segment in _segments:
 		remove_child(segment)
@@ -36,6 +77,40 @@ func reset_world(seed: int = -1) -> void:
 	for index in range(SEGMENT_COUNT):
 		_segments.append(_make_segment(index))
 		_segments[index].position.z = -float(index) * SEGMENT_LENGTH_M
+	_clear_hazards()
+	_distance_since_spawn_m = 0.0
+	_total_distance_m = 0.0
+	_next_row_spacing_m = ROW_SPACING_START_M
+	_last_open_lane = 1
+	_warning_pulse_time = 0.0
+	_row_counter = 0
+	if _hazards_enabled:
+		_spawn_hazard_row(HAZARD_FIRST_Z)
+
+
+func enable_hazards(enabled: bool) -> void:
+	if _hazards_enabled == enabled:
+		return
+	_hazards_enabled = enabled
+	_clear_hazards()
+	_distance_since_spawn_m = 0.0
+	_next_row_spacing_m = ROW_SPACING_START_M
+	_last_open_lane = 1
+	if _hazards_enabled and is_inside_tree():
+		_spawn_hazard_row(HAZARD_FIRST_Z)
+
+
+func is_hazards_enabled() -> bool:
+	return _hazards_enabled
+
+
+func get_active_hazard_count() -> int:
+	return _active_hazards.size()
+
+
+func set_player_x(value: float) -> void:
+	var half_road := ROAD_WIDTH_M * 0.5
+	_player_x = clampf(value, -half_road, half_road)
 
 
 func advance_world(delta: float, speed_kmh: float) -> void:
@@ -46,6 +121,169 @@ func advance_world(delta: float, speed_kmh: float) -> void:
 		segment.position.z += distance
 		while segment.position.z >= SEGMENT_LENGTH_M:
 			segment.position.z -= SEGMENT_LENGTH_M * SEGMENT_COUNT
+	if _hazards_enabled:
+		_advance_hazards(delta, distance)
+
+
+func _advance_hazards(delta: float, distance: float) -> void:
+	_warning_pulse_time += delta
+	_total_distance_m += distance
+	_distance_since_spawn_m += distance
+	while _distance_since_spawn_m >= _next_row_spacing_m:
+		_distance_since_spawn_m -= _next_row_spacing_m
+		_spawn_hazard_row(HAZARD_SPAWN_Z)
+		_next_row_spacing_m = _compute_next_row_spacing()
+
+	var pulse_on := fmod(_warning_pulse_time * 6.0, 1.0) < 0.55
+	var index := _active_hazards.size() - 1
+	while index >= 0:
+		var entry: Dictionary = _active_hazards[index]
+		var node: Node3D = entry["node"] as Node3D
+		var prev_z: float = float(entry["z"])
+		var new_z: float = prev_z + distance
+		entry["z"] = new_z
+		if node != null:
+			node.position.z = new_z
+
+		# Keep a bright emissive warning visible for at least WARNING_DISTANCE_M.
+		var in_warning_zone := new_z >= -WARNING_DISTANCE_M and new_z < 2.0
+		if in_warning_zone:
+			entry["warned"] = true
+		var warn_strip := entry.get("warn_strip") as MeshInstance3D
+		var warn_beacon := entry.get("warn_beacon") as MeshInstance3D
+		if warn_strip != null:
+			warn_strip.visible = in_warning_zone and pulse_on
+		if warn_beacon != null:
+			warn_beacon.visible = in_warning_zone
+
+		# Dog comic dodge jump when hit so only the player crashes.
+		if bool(entry["dog_dodging"]) and node != null:
+			var visual_body := node.get_node_or_null("VisualBody") as Node3D
+			if visual_body != null:
+				visual_body.position.y += delta * 5.2
+				visual_body.position.x += delta * 6.5
+
+		# Continuous swept check across Z=0 prevents tunneling at high speed.
+		if not bool(entry["resolved"]):
+			var half_len: float = float(entry["half_length"])
+			var crossed_player := (new_z + half_len >= 0.0) and (prev_z - half_len <= 0.0)
+			if crossed_player:
+				var lane_x: float = float(LANE_CENTERS[int(entry["lane"])])
+				var dx := absf(_player_x - lane_x)
+				var hit_limit: float = float(entry["half_width"]) + PLAYER_HALF_WIDTH_M
+				var near_limit: float = hit_limit + NEAR_MISS_MARGIN_M
+				var severity: int = int(entry["severity"])
+				if dx <= hit_limit:
+					entry["resolved"] = true
+					if String(entry["kind"]) == HazardVisuals.HAZARD_DOG:
+						entry["dog_dodging"] = true
+					obstacle_hit.emit(severity)
+				elif dx <= near_limit:
+					entry["resolved"] = true
+					var pts := NEAR_MISS_POINTS_HEAVY if severity >= HazardVisuals.SEVERITY_HEAVY else NEAR_MISS_POINTS_LIGHT
+					near_miss.emit(pts)
+
+		_active_hazards[index] = entry
+		if new_z >= HAZARD_DESPAWN_Z:
+			if node != null:
+				node.get_parent().remove_child(node)
+				node.free()
+			_active_hazards.remove_at(index)
+		index -= 1
+
+
+func _spawn_hazard_row(z_pos: float) -> void:
+	if _hazard_container == null:
+		return
+	var open_lane := _pick_reachable_open_lane()
+	_last_open_lane = open_lane
+
+	var candidate_lanes: Array[int] = []
+	for lane in range(LANE_CENTERS.size()):
+		if lane != open_lane:
+			candidate_lanes.append(lane)
+
+	# Block either 1 or 2 lanes, never all 3.
+	var difficulty := clampf(_total_distance_m / ROW_SPACING_RAMP_DISTANCE_M, 0.0, 1.0)
+	var two_blocked_chance := lerpf(0.28, 0.62, difficulty)
+	var block_count := 2 if _hazard_rng.randf() < two_blocked_chance else 1
+	if block_count == 1 and candidate_lanes.size() == 2:
+		var drop_idx := _hazard_rng.randi_range(0, 1)
+		candidate_lanes.remove_at(drop_idx)
+
+	_row_counter += 1
+	for lane_idx in candidate_lanes:
+		var heavy_chance := lerpf(0.38, 0.66, difficulty)
+		var is_heavy := _hazard_rng.randf() < heavy_chance
+		var kind_pool: Array = HAZARD_KINDS_HEAVY if is_heavy else HAZARD_KINDS_LIGHT
+		var kind: String = String(kind_pool[_hazard_rng.randi_range(0, kind_pool.size() - 1)])
+		var severity := HazardVisuals.SEVERITY_HEAVY if is_heavy else HazardVisuals.SEVERITY_LIGHT
+		_create_hazard_entry(kind, severity, lane_idx, z_pos, _row_counter)
+
+
+func _pick_reachable_open_lane() -> int:
+	# Choose an open lane equal to or adjacent to the previous open lane.
+	var options: Array[int] = []
+	for lane in range(LANE_CENTERS.size()):
+		if absi(lane - _last_open_lane) <= 1:
+			options.append(lane)
+	return options[_hazard_rng.randi_range(0, options.size() - 1)]
+
+
+func _compute_next_row_spacing() -> float:
+	var difficulty := clampf(_total_distance_m / ROW_SPACING_RAMP_DISTANCE_M, 0.0, 1.0)
+	var base := lerpf(ROW_SPACING_START_M, ROW_SPACING_MIN_M, difficulty)
+	return base + _hazard_rng.randf_range(-2.0, 6.0)
+
+
+func _create_hazard_entry(kind: String, severity: int, lane_idx: int, z_pos: float, row_id: int) -> void:
+	var node := HazardVisuals.build_hazard_node(kind, _hazard_materials)
+	node.name = "Row%04d_Lane%d_%s" % [row_id, lane_idx, kind]
+	node.position = Vector3(float(LANE_CENTERS[lane_idx]), 0.0, z_pos)
+	_hazard_container.add_child(node)
+
+	var dims := _hazard_hitbox_dims(kind)
+	var entry := {
+		"node": node,
+		"warn_strip": node.get_node_or_null("WarningStrip"),
+		"warn_beacon": node.get_node_or_null("WarningBeacon"),
+		"row_id": row_id,
+		"kind": kind,
+		"severity": severity,
+		"lane": lane_idx,
+		"z": z_pos,
+		"half_width": dims.x,
+		"half_length": dims.y,
+		"warned": false,
+		"resolved": false,
+		"dog_dodging": false,
+	}
+	_active_hazards.append(entry)
+
+
+func _hazard_hitbox_dims(kind: String) -> Vector2:
+	match kind:
+		HazardVisuals.HAZARD_POTHOLE:
+			return Vector2(0.85, 0.85)
+		HazardVisuals.HAZARD_BRANCH:
+			return Vector2(0.95, 0.6)
+		HazardVisuals.HAZARD_CART:
+			return Vector2(0.82, 1.02)
+		HazardVisuals.HAZARD_CAR:
+			return Vector2(0.92, 1.8)
+		HazardVisuals.HAZARD_DOG:
+			return Vector2(0.68, 0.55)
+		_:
+			return Vector2(0.85, 0.85)
+
+
+func _clear_hazards() -> void:
+	for entry in _active_hazards:
+		var node := entry.get("node") as Node3D
+		if node != null and node.get_parent() != null:
+			node.get_parent().remove_child(node)
+			node.free()
+	_active_hazards.clear()
 
 
 func _build_materials() -> void:
