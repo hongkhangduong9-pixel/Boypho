@@ -18,6 +18,7 @@ var rider: Node3D
 var rider_home: Transform3D
 var rider_parent: Node
 var bodies: Array = []
+var homes: Array = []
 var done_t := 0.0
 var label: Label3D
 
@@ -106,6 +107,10 @@ func reset() -> void:
 	if rider and rider.get_parent() == self:
 		rider.reparent(rider_parent, false)
 		rider.transform = rider_home
+	for h in homes:
+		h[0].reparent(h[1], false)
+		h[0].transform = h[2]
+	homes.clear()
 	bodies.clear()
 	if ramp:
 		ramp.queue_free()
@@ -230,10 +235,23 @@ func start_death() -> void:
 	airborne = false
 	label.visible = false
 	done_t = 0.0
-	bodies = [_body(player.get_node("VisualPivot"), Vector3(randf_range(-3, 3), 6, -8), Vector3(5, 2, 7), Vector3(0, 0, PI / 2), 0.35)]
+	bodies.clear()
+	var pivot: Node3D = player.get_node("VisualPivot")
+	bodies.append(_body(pivot, Vector3(randf_range(-3, 3), 6, -8), Vector3(5, 2, 7), Vector3(0, 0, PI / 2), 0.35))
+	for wheel_name in ["FrontWheel", "RearWheel"]:  # bánh xe văng và lăn đi
+		_detach(pivot.find_child(wheel_name, true, false), Vector3(randf_range(-6, 6), 7, -11), Vector3(20, 0, 2), Vector3(0, 0, PI / 2), 0.1)
 	if rider:
+		_detach(rider.find_child("Helmet", true, false), Vector3(randf_range(-5, 5), 12, -6), Vector3(8, 9, 0), Vector3.ZERO, -1.3)
 		rider.reparent(self, true)
-		bodies.append(_body(rider, Vector3(randf_range(-3, 3), 10, -12), Vector3(-9, 3, 4), Vector3(-PI / 2, 0, 0), 0.0))
+		bodies.append(_body(rider, Vector3(randf_range(-3, 3), 10, -12), Vector3(-14, 6, 4), Vector3(-PI / 2, 0, 0), 0.0))
+
+
+func _detach(n: Node3D, v: Vector3, spin: Vector3, rest: Vector3, floor_y: float) -> void:
+	if n == null:
+		return
+	homes.append([n, n.get_parent(), n.transform])
+	n.reparent(self, true)
+	bodies.append(_body(n, v, spin, rest, floor_y))
 
 
 func _body(n: Node3D, v: Vector3, spin: Vector3, rest: Vector3, floor_y: float) -> Dictionary:
@@ -259,10 +277,8 @@ func _physics_process(delta: float) -> void:
 			b.s *= 0.5
 			if b.hits >= 2:
 				n.rotation = b.rest
-	var cam: Camera3D = player.get_node("Camera3D")
-	cam.look_at(bodies[-1].n.global_position + Vector3(0, 0.4, 0))
 	if settled:
 		done_t += delta
-		if done_t > 0.6:
+		if done_t > 1.8:
 			bodies.clear()
 			death_finished.emit()

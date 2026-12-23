@@ -130,3 +130,7 @@ Giao việc gồm: mã việc và người nhận; mục tiêu 1–2 câu; file 
 Báo cáo gồm: đã làm gì, ở file nào; đã test thế nào và kết quả; lỗi hoặc giới hạn còn lại; đề xuất.
 
 **Bắt đầu:** đọc hết tài liệu, tạo 3 file, trình bày kế hoạch mốc 1 rồi giao việc.
+
+
+## BẮT BUỘC trước khi làm
+Đọc `AGENT_LOG.md` (trạng thái mới nhất, việc còn lại), làm tiếp trên nhánh ghi trong đó. Xong việc thì thêm một mục vào đầu log. Tiêu chí mọi ý tưởng: HÀI và NHANH.

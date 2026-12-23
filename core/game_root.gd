@@ -25,6 +25,7 @@ const TRUCK_FLIGHT_DISTANCE_M: float = 37.0
 const StuntSystem := preload("res://gameplay/stunt_system.gd")
 
 var _stunts: Node3D
+var _juice: Node3D
 var _police_history: Array = []
 var _police_x := 0.0
 var _police_kmh := 50.0
@@ -88,6 +89,17 @@ func _ready() -> void:
 	_stunts.score = _score
 	_stunts.death_finished.connect(_show_result)
 	add_child(_stunts)
+	_juice = preload("res://gameplay/juice.gd").new()
+	_juice.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_juice.player = _player
+	_juice.stunts = _stunts
+	_juice.police = _police_visual
+	add_child(_juice)
+	_world.near_miss.connect(_juice.near_miss)
+	_pursuit.distance_changed.connect(func(g: float) -> void: _juice.gap = g)
+	var road: StandardMaterial3D = _world._materials["asphalt"]  # đường ướt bóng
+	road.roughness = 0.16
+	road.metallic = 0.45
 	_build_pause_overlay()
 	_build_meta_ui()
 	_world.enable_hazards(true)
@@ -184,6 +196,8 @@ func _on_obstacle_hit(severity: int) -> void:
 	_vibrate_if_enabled(70 if severity < 2 else 150)
 	if _truck_buffs.try_block_hit():
 		return
+	if severity < 2:
+		_juice.hit()
 	_pursuit.report_hit(severity)
 
 
@@ -215,6 +229,7 @@ func _finish_run(reason: String) -> void:
 	_truck_buffs.reset_run()
 	_death_reason = reason
 	_stunts.start_death()
+	_juice.start_death()
 
 
 func _show_result() -> void:
@@ -248,6 +263,7 @@ func _restart_run() -> void:
 	_police_visual.visible = true
 	_truck_buffs.reset_run()
 	_stunts.reset()
+	_juice.reset()
 	_police_history.clear()
 	_police_x = 0.0
 	_police_kmh = 50.0
