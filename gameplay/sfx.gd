@@ -9,11 +9,19 @@ var _next := 0
 var _engine: AudioStreamPlayer
 var _siren: AudioStreamPlayer
 var _music: AudioStreamPlayer
-var _mute := DisplayServer.get_name() == "headless" or OS.has_feature("android")  # CI + chế độ an toàn
+var _mute := DisplayServer.get_name() == "headless"  # CI: không phát
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var guard := "user://audio_boot"  # lần trước văng lúc mới phát tiếng thì lần này tắt
+	if OS.has_feature("android"):
+		if FileAccess.file_exists(guard):
+			_mute = true
+			DirAccess.remove_absolute(guard)
+		else:
+			FileAccess.open(guard, FileAccess.WRITE).close()
+			get_tree().create_timer(6.0, true, false, true).timeout.connect(func() -> void: DirAccess.remove_absolute(guard))
 	var lp := [0.0]
 	var noise := func(k: float) -> float:
 		lp[0] = lerpf(lp[0], randf_range(-1.0, 1.0), k)
@@ -30,16 +38,23 @@ func _ready() -> void:
 	_snd["horn"] = _wav(0.45, func(t: float) -> float: return (signf(sin(TAU * 415.0 * t)) + signf(sin(TAU * 523.0 * t))) * 0.14 * float(fmod(t, 0.25) < 0.18))
 	_snd["whistle"] = _wav(0.5, func(t: float) -> float: return sin(TAU * 2300.0 * t + 6.0 * sin(TAU * 28.0 * t)) * 0.22)
 	_snd["brake"] = _wav(0.45, func(t: float) -> float: return (sin(TAU * 1900.0 * t + 3.0 * noise.call(0.3)) * 0.12 + noise.call(0.8) * 0.15) * (1.0 - t / 0.45))
-	# Nhạc nền 4 giây: trống, bass, giai điệu La thứ.
-	_music = _loop(_wav(4.0, func(t: float) -> float:
-		var root: float = [110.0, 87.31, 130.81, 98.0][int(t) % 4]
-		var bt := fmod(t, 0.5)
-		var kick := sin(TAU * (55.0 * bt + 3.0 * (1.0 - exp(-30.0 * bt)))) * exp(-12.0 * bt) * 0.5
-		var hat := randf_range(-1.0, 1.0) * exp(-60.0 * fmod(t + 0.25, 0.5)) * 0.12
-		var bass := sin(TAU * root * t) * 0.22 * (1.0 - fmod(t, 0.25) * 3.0)
-		var note: float = root * [4.0, 5.0, 6.0, 8.0, 6.0, 5.0][int(t * 8.0) % 6]
-		return kick + hat + bass + signf(sin(TAU * note * t)) * 0.07 * exp(-12.0 * fmod(t, 0.125)), true))
-	_music.volume_db = -14.0
+	_snd["alarm"] = _wav(0.9, func(t: float) -> float: return signf(sin(TAU * (900.0 if fmod(t, 0.3) < 0.15 else 650.0) * t)) * 0.22)
+	_snd["win"] = _wav(0.8, func(t: float) -> float: return sin(TAU * [523.0, 659.0, 784.0, 1047.0][mini(int(t / 0.12), 3)] * t) * 0.35 * minf(1.0, (0.8 - t) * 3.0))
+	_snd["scream"] = _wav(0.9, func(t: float) -> float: return sin(TAU * (750.0 * t - 250.0 * t * t) + 4.0 * sin(TAU * 11.0 * t)) * 0.3 * (1.0 - t / 0.9))
+	# Nhạc chủ đề rượt đuổi: Rê thứ, 150 BPM, 4 ô nhịp (Dm Bb C A).
+	var tune := [0, 0, 3, 7, 12, 10, 7, 3, -4, -4, 0, 3, 8, 7, 3, 0, -2, -2, 2, 5, 10, 8, 5, 2, -5, -1, 2, 7, 11, 7, 14, 13]
+	_music = _loop(_wav(6.4, func(t: float) -> float:
+		var step := int(t * 5.0) % 32
+		var e := fmod(t, 0.2)
+		var beat := fmod(t, 0.4)
+		var lead := 293.66 * pow(2.0, tune[step] / 12.0)
+		var bass := 73.42 * pow(2.0, [0, -4, -2, -5][step / 8] / 12.0) * (2.0 if step % 2 == 1 else 1.0)
+		var v := (fmod(t * lead, 1.0) - 0.5) * 0.22 * exp(-7.0 * e) + signf(sin(TAU * bass * t)) * 0.13 * (1.0 - e * 3.0)
+		v += sin(TAU * (50.0 * beat + 3.0 * (1.0 - exp(-30.0 * beat)))) * exp(-12.0 * beat) * 0.55
+		if int(t * 2.5) % 2 == 1:
+			v += randf_range(-1.0, 1.0) * exp(-22.0 * beat) * 0.3
+		return v + randf_range(-1.0, 1.0) * exp(-70.0 * fmod(t + 0.1, 0.2)) * 0.1, true))
+	_music.volume_db = -9.0
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)

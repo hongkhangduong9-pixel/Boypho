@@ -48,6 +48,9 @@ var _action_visual_offset: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	for z: Control in [steer_zone, action_zone]:  # nút to hơn
+		z.pivot_offset = Vector2(0.0 if z == steer_zone else z.size.x, z.size.y)
+		z.scale = Vector2.ONE * 1.35
 	pause_button.pressed.connect(_on_pause_pressed)
 	steer_zone.draw.connect(_draw_steer_pad)
 	action_zone.draw.connect(_draw_action_pad)

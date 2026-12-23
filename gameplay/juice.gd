@@ -18,6 +18,8 @@ var sparks: CPUParticles3D
 var screen := ColorRect.new()
 var rain := CPUParticles3D.new()
 var _braking := false
+var block: Node3D
+var doll: Node3D
 
 
 func _ready() -> void:
@@ -63,6 +65,9 @@ func _ready() -> void:
 	rain.initial_velocity_max = 18.0
 	rain.position = Vector3(0, 9, -12)
 	add_child(rain)
+	block = preload("res://gameplay/blockade.gd").new()
+	block.juice = self
+	add_child(block)
 	add_child(stars)
 	for i in 5:
 		var s := Label3D.new()
@@ -85,7 +90,7 @@ func _ready() -> void:
 	add_child(layer)
 	screen.color = Color.TRANSPARENT
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(screen)
 	if OS.has_feature("android"):  # CHẾ ĐỘ AN TOÀN: thử khoanh vùng lỗi văng
 		moon.shadow_enabled = false
@@ -202,6 +207,11 @@ func start_death() -> void:
 	shake = 0.35
 	Engine.time_scale = 0.3
 	sfx.play("crash", 4.0)
+	sfx.play("scream", 2.0)
+	doll = preload("res://gameplay/ragdoll.gd").new()
+	add_child(doll)
+	doll.follow = stunts.rider
+	doll.start(player.global_position, Vector3(randf_range(-3, 3), 9.0, -clampf(player.speed_kmh / 7.2, 5.0, 20.0)))
 	flash(Color(1.0, 1.0, 1.0, 0.7))
 	var front := player.global_position + Vector3(0, 0.7, -0.9)
 	burst(front, Color(1.0, 0.65, 0.15), 60, 11.0)
@@ -212,6 +222,12 @@ func start_death() -> void:
 
 
 func reset() -> void:
+	block.reset()
+	if doll:
+		doll.queue_free()
+		doll = null
+	if stunts.rider:
+		stunts.rider.visible = true
 	dead_t = -1.0
 	combo = 0
 	shake = 0.0
