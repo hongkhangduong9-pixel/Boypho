@@ -22,7 +22,74 @@ var done_t := 0.0
 var label: Label3D
 
 
+var cam := Camera3D.new()
+var trail := CPUParticles3D.new()
+var bars: Array = []
+
+
+# Máy quay điện ảnh: xoay quanh xe ở góc thấp, quay chậm mượt, viền phim.
+func _cine(p: float) -> void:
+	var w := smoothstep(0.0, 0.25, p) * (1.0 - smoothstep(0.75, 1.0, p))
+	Engine.time_scale = lerpf(1.0, 0.25 if big else 0.45, w)
+	var main: Camera3D = player.get_node("Camera3D")
+	var side := -1.0 if player.global_position.x > 0 else 1.0
+	var a := side * lerpf(0.7, 2.2 if big else 1.6, p)
+	var at := player.global_position + Vector3(0, 0.8, 0)
+	var shot := Transform3D(Basis(), at + Vector3(sin(a) * 4.2, lerpf(-0.5, 1.2, p), cos(a) * 4.2))
+	shot.origin.y = maxf(shot.origin.y, 0.35)
+	cam.global_transform = main.global_transform.interpolate_with(shot.looking_at(at), w)
+	cam.fov = lerpf(main.fov, 52.0, w)
+	cam.current = true
+	trail.global_position = player.global_position + Vector3(0, 0.5, 0.5)
+	trail.initial_velocity_min = player.speed_kmh / 3.6
+	trail.initial_velocity_max = player.speed_kmh / 3.6
+	trail.emitting = true
+	var h := get_viewport().get_visible_rect().size.y * 0.11 * w
+	bars[0].offset_bottom = h
+	bars[1].offset_top = -h
+
+
+func _cine_end() -> void:
+	player.get_node("Camera3D").current = true
+	trail.emitting = false
+	bars[0].offset_bottom = 0.0
+	bars[1].offset_top = 0.0
+
+
 func _ready() -> void:
+	add_child(cam)
+	var dof := CameraAttributesPractical.new()
+	dof.dof_blur_far_enabled = true
+	dof.dof_blur_far_distance = 14.0
+	cam.attributes = dof
+	var spark := SphereMesh.new()
+	spark.radius = 0.07
+	spark.height = 0.14
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.3, 0.9, 1.0)
+	glow.emission_enabled = true
+	glow.emission = glow.albedo_color
+	glow.emission_energy_multiplier = 3.0
+	spark.material = glow
+	trail.mesh = spark
+	trail.amount = 90
+	trail.lifetime = 0.5
+	trail.local_coords = false
+	trail.direction = Vector3(0, 0, 1)
+	trail.spread = 6.0
+	trail.gravity = Vector3.ZERO
+	trail.emitting = false
+	add_child(trail)
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	for i in 2:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE)
+		layer.add_child(bar)
+		bars.append(bar)
 	label = Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 96
@@ -34,6 +101,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	_cine_end()
 	Engine.time_scale = 1.0
 	if rider and rider.get_parent() == self:
 		rider.reparent(rider_parent, false)
@@ -106,9 +174,7 @@ func tick(delta: float, truck_busy: bool) -> void:
 	var p := minf(t / dur, 1.0)
 	var pivot: Node3D = player.get_node("VisualPivot")
 	player.global_position.y = 4.0 * (6.0 if big else 2.8) * p * (1.0 - p)
-	var slow := big and p > 0.2 and p < 0.75
-	Engine.time_scale = 0.35 if slow else 1.0
-	player.stunt_zoom = move_toward(player.stunt_zoom, 1.0 if slow else 0.0, delta * 5.0)
+	_cine(p)
 	if big:
 		var w := sin(PI * p)
 		pivot.rotation = Vector3(0.25 * w, 0.7 * w, -0.7 * w)
@@ -146,6 +212,7 @@ func _launch() -> void:
 
 
 func _land() -> void:
+	_cine_end()
 	airborne = false
 	player.airborne = false
 	player.stunt_zoom = 0.0
