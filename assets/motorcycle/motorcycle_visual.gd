@@ -50,9 +50,6 @@ func _use_model() -> void:
 	_helmet = get_node("Rider/Helmet") as MeshInstance3D
 	_helmet_stripe = get_node("Rider/HelmetStripe") as MeshInstance3D
 	_visor = get_node("Rider/Visor") as MeshInstance3D
-	# Sọc và kính đi theo nón khi nón văng ra.
-	_helmet_stripe.reparent(_helmet, true)
-	_visor.reparent(_helmet, true)
 
 
 func _ready() -> void:

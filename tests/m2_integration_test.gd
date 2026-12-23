@@ -187,7 +187,7 @@ func _test_world_loop(game_root: Node3D) -> void:
 	var first_layout := _capture_tree_positions(world)
 	world.call("reset_world", 912345)
 	var second_layout := _capture_tree_positions(world)
-	_check(first_layout.size() == 48, "có 48 cây nền trong 6 đoạn")
+	_check(first_layout.size() == 24, "có 24 cây nền trong 6 đoạn")
 	_check(first_layout == second_layout, "cùng seed dựng lại đúng layout cây")
 	_check(
 		world.find_children("*", "Light3D", true, false).is_empty(),

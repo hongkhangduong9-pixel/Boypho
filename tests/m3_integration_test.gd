@@ -32,8 +32,8 @@ func _run() -> void:
 	await process_frame
 	_check(bool(game_root.get_node("MetaUI/MainMenu").visible), "new app opens the main menu")
 	game_root.call("_start_run_from_menu")
-	_test_modules_and_wiring(game_root)
-	_test_hit_game_over_and_restart(game_root)
+	await _test_modules_and_wiring(game_root)
+	await _test_hit_game_over_and_restart(game_root)
 
 	root.remove_child(game_root)
 	game_root.free()
@@ -67,8 +67,8 @@ func _test_modules_and_wiring(game_root: Node3D) -> void:
 	_check(float(hud.call("get_pursuit_distance")) > 0.0, "HUD shows initial pursuit distance")
 
 	controls.emit_signal("steer_changed", 1.0)
-	await physics_frame
-	await physics_frame
+	for i in 30:
+		await physics_frame
 	_check(float(player.get("distance_m")) > 0.0, "player and root run physics")
 	_check(float(world.get("_player_x")) > 0.0, "player position is passed to hazard collision")
 	_check(int(score.get("score")) > 0, "distance updates run score")
@@ -91,6 +91,7 @@ func _test_hit_game_over_and_restart(game_root: Node3D) -> void:
 	_check(float(pursuit.get("normalized_gap")) < gap_before, "light hit brings police closer")
 	world.emit_signal("obstacle_hit", 2)
 	_check(bool(game_root.get("_run_finished")), "heavy hit ends active run")
+	await Signal(game_root.get("_stunts"), "death_finished")
 	_check(bool(hud.call("is_game_over_visible")), "crash displays game-over panel")
 	_check(not bool(game_root.get_node("DriveControls").get("_controls_enabled")), "controls lock after game over")
 

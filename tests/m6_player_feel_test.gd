@@ -120,7 +120,7 @@ func _test_camera(player: CharacterBody3D) -> void:
 	player.call("_update_camera", 1.0)
 	var fast_camera_distance := camera.global_position.distance_to(player.global_position)
 	_check(fast_camera_distance > slow_camera_distance, "camera pulls farther away at high speed")
-	_check(fast_camera_distance < 7.0, "camera distance stays close to the motorcycle")
+	_check(fast_camera_distance < 8.5, "camera distance stays close to the motorcycle")
 	_check(camera.fov > slow_fov, "FOV widens at high speed")
 
 

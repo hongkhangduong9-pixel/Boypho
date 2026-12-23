@@ -16,6 +16,8 @@ var sfx: Node
 var flame: CPUParticles3D
 var sparks: CPUParticles3D
 var screen := ColorRect.new()
+var rain := CPUParticles3D.new()
+var _braking := false
 
 
 func _ready() -> void:
@@ -42,6 +44,25 @@ func _ready() -> void:
 		o.position = Vector3(-0.4 if c == Color.RED else 0.4, 1.4, 0)
 		police.add_child(o)
 		blink.append(o)
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.012, 0.5, 0.012)
+	var wet := StandardMaterial3D.new()
+	wet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.albedo_color = Color(0.6, 0.75, 1.0, 0.3)
+	drop.material = wet
+	rain.mesh = drop
+	rain.amount = 260
+	rain.lifetime = 0.6
+	rain.preprocess = 0.6
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(10, 0.5, 18)
+	rain.direction = Vector3(0, -1, 0.35)
+	rain.spread = 2.0
+	rain.initial_velocity_min = 14.0
+	rain.initial_velocity_max = 18.0
+	rain.position = Vector3(0, 9, -12)
+	add_child(rain)
 	add_child(stars)
 	for i in 5:
 		var s := Label3D.new()
@@ -151,6 +172,8 @@ func near_miss(_points: int) -> void:
 		return
 	combo += 1
 	sfx.play("whoosh", -2.0, randf_range(0.9, 1.2))
+	sfx.play("ding", -4.0, 1.0 + mini(combo, 8) * 0.09)
+	say("NƯỚC MÍA TURBO!" if combo % 3 == 0 else "NÉ ĐẸP x%d" % combo, player.global_position + Vector3(0, 2.1, -4), Color(0.4, 1.0, 0.9))
 	boost = maxf(boost, 0.25)
 	if combo % 3 == 0:
 		player.speed_kmh = minf(player.speed_kmh + 35.0, 200.0)
@@ -191,6 +214,9 @@ func reset() -> void:
 	screen.color = Color.TRANSPARENT
 	flame.emitting = false
 	sparks.emitting = false
+	sfx.play("horn", -3.0)
+	flash(Color(0, 0, 0, 1))
+	say("CHẠY!", player.global_position + Vector3(0, 2.4, -5), Color.YELLOW)
 
 
 func _physics_process(delta: float) -> void:
@@ -209,11 +235,16 @@ func _physics_process(delta: float) -> void:
 		return
 	flame.emitting = boost > 0.3 or player._action_axis > 0.5
 	sparks.emitting = not player.airborne and (player._action_axis < -0.3)
+	var braking: bool = player._action_axis < -0.3 and not player.airborne
+	if braking and not _braking:
+		sfx.play("brake", -4.0)
+	_braking = braking
 	cam.rotate_object_local(Vector3.BACK, -player.velocity.x * 0.012)
 	cam.fov += boost * 14.0
 	taunt_t -= delta
 	if gap < 0.45 and taunt_t <= 0.0 and police.visible:
 		taunt_t = 4.0
+		sfx.play("whistle", -5.0)
 		say(["TẤP VÀO LỀ!", "Nón bảo hiểm đâu?", "Đứng lại cho anh!"].pick_random(), police.global_position + Vector3(0, 2.2, -0.5))
 
 

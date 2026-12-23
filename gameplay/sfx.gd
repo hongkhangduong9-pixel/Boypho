@@ -8,6 +8,8 @@ var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _engine: AudioStreamPlayer
 var _siren: AudioStreamPlayer
+var _music: AudioStreamPlayer
+var _mute := DisplayServer.get_name() == "headless"  # CI: không phát, khỏi rò object
 
 
 func _ready() -> void:
@@ -24,6 +26,20 @@ func _ready() -> void:
 	_snd["jump"] = _wav(0.4, func(t: float) -> float: return sin(TAU * (300.0 * t + 900.0 * t * t)) * 0.35 * (1.0 - t / 0.4))
 	_snd["click"] = _wav(0.06, func(t: float) -> float: return sin(TAU * 900.0 * t) * 0.3 * exp(-50.0 * t))
 	_snd["over"] = _wav(0.9, func(t: float) -> float: return sin(TAU * [392.0, 311.0, 233.0][mini(int(t / 0.3), 2)] * t) * 0.35 * (1.0 - fmod(t, 0.3) / 0.4))
+	_snd["ding"] = _wav(0.25, func(t: float) -> float: return (sin(TAU * 880.0 * t) + sin(TAU * 1320.0 * t)) * 0.2 * exp(-10.0 * t))
+	_snd["horn"] = _wav(0.45, func(t: float) -> float: return (signf(sin(TAU * 415.0 * t)) + signf(sin(TAU * 523.0 * t))) * 0.14 * float(fmod(t, 0.25) < 0.18))
+	_snd["whistle"] = _wav(0.5, func(t: float) -> float: return sin(TAU * 2300.0 * t + 6.0 * sin(TAU * 28.0 * t)) * 0.22)
+	_snd["brake"] = _wav(0.45, func(t: float) -> float: return (sin(TAU * 1900.0 * t + 3.0 * noise.call(0.3)) * 0.12 + noise.call(0.8) * 0.15) * (1.0 - t / 0.45))
+	# Nhạc nền 4 giây: trống, bass, giai điệu La thứ.
+	_music = _loop(_wav(4.0, func(t: float) -> float:
+		var root: float = [110.0, 87.31, 130.81, 98.0][int(t) % 4]
+		var bt := fmod(t, 0.5)
+		var kick := sin(TAU * (55.0 * bt + 3.0 * (1.0 - exp(-30.0 * bt)))) * exp(-12.0 * bt) * 0.5
+		var hat := randf_range(-1.0, 1.0) * exp(-60.0 * fmod(t + 0.25, 0.5)) * 0.12
+		var bass := sin(TAU * root * t) * 0.22 * (1.0 - fmod(t, 0.25) * 3.0)
+		var note: float = root * [4.0, 5.0, 6.0, 8.0, 6.0, 5.0][int(t * 8.0) % 6]
+		return kick + hat + bass + signf(sin(TAU * note * t)) * 0.07 * exp(-12.0 * fmod(t, 0.125)), true))
+	_music.volume_db = -14.0
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -54,11 +70,14 @@ func _loop(stream: AudioStreamWAV) -> AudioStreamPlayer:
 	p.stream = stream
 	p.volume_db = -60.0
 	add_child(p)
-	p.play()
+	if not _mute:
+		p.play()
 	return p
 
 
 func play(id: String, db := 0.0, pitch := 1.0) -> void:
+	if _mute:
+		return
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
 	p.stream = _snd[id]
