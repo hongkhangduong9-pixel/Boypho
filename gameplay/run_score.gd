@@ -65,6 +65,11 @@ func add_coins(amount: int) -> void:
 	_add_score(amount * COIN_SCORE_VALUE)
 
 
+func add_bonus(points: int) -> void:
+	if not _run_finished:
+		_add_score(points)
+
+
 func add_near_miss(points: int) -> void:
 	if _run_finished or points <= 0:
 		return

@@ -8,6 +8,8 @@ const MOTORCYCLE_SCENE_PATH := "res://assets/motorcycle/motorcycle.tscn"
 
 @export var motorcycle_scene: PackedScene
 
+var airborne := false
+var stunt_zoom := 0.0
 var speed_kmh: float = TUNING.START_SPEED_KMH
 var distance_m: float = 0.0
 
@@ -167,6 +169,8 @@ func _update_player_motion(delta: float) -> void:
 
 
 func _update_visual_tilt(delta: float) -> void:
+	if airborne:
+		return
 	var brake_amount := maxf(-_action_axis, 0.0)
 	var wheelie_amount := maxf(_action_axis, 0.0)
 	var lean_multiplier := lerpf(1.0, TUNING.DRIFT_LEAN_MULTIPLIER, brake_amount)
@@ -177,6 +181,9 @@ func _update_visual_tilt(delta: float) -> void:
 	var tilt_weight := 1.0 - exp(-TUNING.VISUAL_TILT_RESPONSE * delta)
 	_visual_pivot.rotation.x = lerpf(_visual_pivot.rotation.x, pitch_angle, tilt_weight)
 	_visual_pivot.rotation.z = lerpf(_visual_pivot.rotation.z, -lean_angle, tilt_weight)
+	_visual_pivot.rotation.y = 0.0
+	var axle := Vector3(0, 0, 0.66)
+	_visual_pivot.position = axle - Basis(Vector3.RIGHT, maxf(_visual_pivot.rotation.x, 0.0)) * axle
 
 
 func _update_motorcycle_visual(distance_delta_m: float) -> void:
@@ -213,8 +220,8 @@ func _update_camera(delta: float) -> void:
 	)
 	var desired_camera_position := global_position + Vector3(
 		steer_offset,
-		TUNING.CAMERA_HEIGHT_M,
-		camera_back_m
+		lerpf(TUNING.CAMERA_HEIGHT_M, 2.0, stunt_zoom),
+		lerpf(camera_back_m, 4.2, stunt_zoom)
 	) + shake_offset
 	var desired_look_target := global_position + Vector3(
 		steer_offset * 0.42,
@@ -241,6 +248,7 @@ func _update_camera(delta: float) -> void:
 		60.0,
 		95.0
 	)
+	_camera.fov = lerpf(_camera.fov, 48.0, stunt_zoom)
 
 
 func _get_speed_ratio() -> float:

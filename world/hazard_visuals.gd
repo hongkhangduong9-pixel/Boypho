@@ -5,6 +5,7 @@ extends RefCounted
 ## All models use shared StandardMaterial3D instances, base pivot at Y=0,
 ## and face toward +Z (oncoming) or across X (crossing dog).
 
+const Models := preload("res://assets/models/models.gd")
 const HAZARD_POTHOLE := "pothole"
 const HAZARD_BRANCH := "branch"
 const HAZARD_CART := "cart"
@@ -51,19 +52,25 @@ static func build_hazard_node(kind: String, materials: Dictionary) -> Node3D:
 	body.name = "VisualBody"
 	root.add_child(body)
 
-	match kind:
-		HAZARD_POTHOLE:
-			_build_pothole(body, materials)
-		HAZARD_BRANCH:
-			_build_branch(body, materials)
-		HAZARD_CART:
-			_build_noodle_cart(body, materials)
-		HAZARD_CAR:
-			_build_alley_car(body, materials)
-		HAZARD_DOG:
-			_build_dog(body, materials)
-		_:
-			_build_pothole(body, materials)
+	var cfg: Array = {HAZARD_CAR: ["car", 0.88], HAZARD_CART: ["noodle_cart", 0.9], HAZARD_DOG: ["dog", 0.85],
+		HAZARD_POTHOLE: ["pothole", 0.75], HAZARD_BRANCH: ["fallen_branch", 0.75]}.get(kind, [])
+	if not cfg.is_empty() and Models.spawn(body, cfg[0], Vector3.ZERO, cfg[1]):
+		if kind == HAZARD_POTHOLE:
+			Models.spawn(body, "barrier", Vector3(0, 0, -1.1), 0.6)
+	else:
+		match kind:
+			HAZARD_POTHOLE:
+				_build_pothole(body, materials)
+			HAZARD_BRANCH:
+				_build_branch(body, materials)
+			HAZARD_CART:
+				_build_noodle_cart(body, materials)
+			HAZARD_CAR:
+				_build_alley_car(body, materials)
+			HAZARD_DOG:
+				_build_dog(body, materials)
+			_:
+				_build_pothole(body, materials)
 
 	var is_heavy := kind == HAZARD_CART or kind == HAZARD_CAR or kind == HAZARD_DOG
 	var warn_mat: Material = materials["warn_heavy"] if is_heavy else materials["warn_light"]
@@ -99,6 +106,15 @@ static func _build_pothole(parent: Node3D, m: Dictionary) -> void:
 	_add_cyl(parent, "ConeBase", 0.22, 0.26, 0.05, Vector3(-0.78, 0.025, 0.52), m["cone_orange"], 6)
 	_add_cyl(parent, "ConeBody", 0.06, 0.18, 0.56, Vector3(-0.78, 0.31, 0.52), m["cone_orange"], 8)
 	_add_cyl(parent, "ConeStripe", 0.105, 0.135, 0.11, Vector3(-0.78, 0.34, 0.52), m["cone_white"], 8)
+	# Rào chắn sọc, đèn chớp và đá vỡ
+	for i in 6:
+		_add_box(parent, "Stripe%d" % i, Vector3(0.3, 0.32, 0.12), Vector3(-0.75 + i * 0.3, 0.72, -0.8), m["cone_orange" if i % 2 == 0 else "cone_white"])
+	for x in [-0.8, 0.8]:
+		_add_box(parent, "Leg%d" % int(x > 0), Vector3(0.09, 0.8, 0.4), Vector3(x, 0.4, -0.8), m["cart_frame"])
+		_add_sphere(parent, "Flash%d" % int(x > 0), 0.13, 0.26, Vector3(x, 1.0, -0.8), m["car_headlight"])
+	for i in 11:
+		var a := i * TAU / 11.0
+		_add_box(parent, "Rock%d" % i, Vector3(0.26, 0.14, 0.2), Vector3(cos(a), 0.08, sin(a)), m["pothole_rim"]).rotation = Vector3(a, a * 2, 0.3)
 
 
 static func _build_branch(parent: Node3D, m: Dictionary) -> void:
@@ -107,6 +123,11 @@ static func _build_branch(parent: Node3D, m: Dictionary) -> void:
 	_add_sphere(parent, "FoliageA", 0.65, 0.72, Vector3(-0.55, 0.52, -0.15), m["leaf_dark"])
 	_add_sphere(parent, "FoliageB", 0.52, 0.62, Vector3(0.35, 0.5, 0.22), m["leaf_light"])
 	_add_sphere(parent, "FoliageC", 0.42, 0.5, Vector3(0.05, 0.74, -0.25), m["leaf_dark"])
+	for i in 18:
+		var x := -1.0 + i * 0.12
+		_add_sphere(parent, "Leaf%d" % i, 0.24, 0.34, Vector3(x, 0.45 + 0.3 * absf(sin(i * 2.3)), 0.35 * sin(i * 1.7)), m["leaf_light" if i % 3 == 0 else "leaf_dark"])
+	for i in 4:
+		_add_cyl(parent, "Twig%d" % i, 0.03, 0.08, 0.9, Vector3(-0.7 + i * 0.45, 0.55, 0), m["bark"]).rotation = Vector3(0.6 - i * 0.4, 0, 0.8 - i * 0.5)
 
 
 static func _build_noodle_cart(parent: Node3D, m: Dictionary) -> void:
@@ -121,6 +142,19 @@ static func _build_noodle_cart(parent: Node3D, m: Dictionary) -> void:
 	_add_box(parent, "PostBL", Vector3(0.07, 1.0, 0.07), Vector3(-0.71, 1.54, -0.9), m["cart_frame"])
 	_add_box(parent, "PostBR", Vector3(0.07, 1.0, 0.07), Vector3(0.71, 1.54, -0.9), m["cart_frame"])
 	_add_box(parent, "Roof", Vector3(1.72, 0.16, 2.2), Vector3(0.0, 2.08, 0.0), m["cart_roof"])
+	for i in 7:
+		_add_box(parent, "Canopy%d" % i, Vector3(0.26, 0.22, 2.4), Vector3(-0.78 + i * 0.26, 2.2, 0), m["cone_white" if i % 2 else "cart_roof"])
+	for x in [-0.7, 0.7]:
+		_add_sphere(parent, "Lantern%d" % int(x > 0), 0.17, 0.4, Vector3(x, 1.78, 1.05), m["car_taillight"])
+		_add_cyl(parent, "Pot%d" % int(x > 0), 0.24, 0.2, 0.32, Vector3(x * 0.55, 1.2, -0.45), m["cart_steel"], 14)
+	var shop_sign := Label3D.new()
+	shop_sign.text = "PHỞ ĐÊM"
+	shop_sign.font_size = 80
+	shop_sign.pixel_size = 0.004
+	shop_sign.outline_size = 20
+	shop_sign.modulate = Color(1, 0.9, 0.3)
+	shop_sign.position = Vector3(0, 0.68, 1.0)
+	parent.add_child(shop_sign)
 
 
 static func _build_alley_car(parent: Node3D, m: Dictionary) -> void:
@@ -136,6 +170,16 @@ static func _build_alley_car(parent: Node3D, m: Dictionary) -> void:
 	_add_box(parent, "HeadlightR", Vector3(0.36, 0.18, 0.1), Vector3(0.56, 0.68, 1.8), m["car_headlight"])
 	_add_box(parent, "TaillightL", Vector3(0.32, 0.14, 0.08), Vector3(-0.58, 0.72, -1.8), m["car_taillight"])
 	_add_box(parent, "TaillightR", Vector3(0.32, 0.14, 0.08), Vector3(0.58, 0.72, -1.8), m["car_taillight"])
+	for x in [-0.9, 0.9]:
+		var n := int(x > 0)
+		_add_box(parent, "Mirror%d" % n, Vector3(0.2, 0.14, 0.12), Vector3(x * 1.08, 1.06, 0.7), m["car_body"])
+		_add_box(parent, "SideGlass%d" % n, Vector3(0.04, 0.34, 1.5), Vector3(x * 0.88, 1.24, -0.2), m["car_window"])
+		for z in [-1.12, 1.12]:
+			_add_wheel(parent, "Hub%d_%d" % [n, int(z > 0)], 0.18, 0.26, Vector3(x * 0.96, 0.34, z), m["cart_steel"])
+	_add_wheel(parent, "Hood", 0.16, 1.74, Vector3(0, 0.82, 1.66), m["car_body"])
+	_add_box(parent, "Grille", Vector3(0.7, 0.2, 0.08), Vector3(0, 0.62, 1.82), m["car_tire"])
+	_add_box(parent, "Bumper", Vector3(1.86, 0.18, 0.2), Vector3(0, 0.42, 1.8), m["cart_steel"])
+	_add_box(parent, "Plate", Vector3(0.5, 0.18, 0.04), Vector3(0, 0.44, 1.92), m["cone_white"])
 
 
 static func _build_dog(parent: Node3D, m: Dictionary) -> void:
@@ -157,6 +201,10 @@ static func _build_dog(parent: Node3D, m: Dictionary) -> void:
 				Vector3(float(lx), 0.21, float(lz)),
 				m["dog_fur"]
 			)
+	_add_sphere(parent, "Chest", 0.3, 0.55, Vector3(0.25, 0.6, 0), m["dog_fur"])
+	_add_sphere(parent, "Rump", 0.27, 0.5, Vector3(-0.3, 0.6, 0), m["dog_fur"])
+	for z in [-0.1, 0.1]:
+		_add_sphere(parent, "Eye%d" % int(z > 0), 0.05, 0.1, Vector3(0.7, 0.89, z), m["car_headlight"])
 
 
 static func _mat(

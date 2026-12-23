@@ -1,5 +1,6 @@
 class_name WorldManager
 extends Node3D
+const Models := preload("res://assets/models/models.gd")
 
 ## Pooled night-road loop with optional fair three-lane hazards for M3.
 ## The player stays near Z=0 while road segments and hazards travel toward +Z.
@@ -303,6 +304,15 @@ func _release_all_hazards() -> void:
 	while not _active_hazards.is_empty():
 		var entry: Dictionary = _active_hazards.pop_back()
 		_return_to_pool(entry)
+
+
+# Xoá vật cản trong đoạn [near_m, far_m] phía trước xe.
+func clear_hazards(near_m: float, far_m: float) -> void:
+	for i in range(_active_hazards.size() - 1, -1, -1):
+		var ahead := -float(_active_hazards[i]["z"])
+		if ahead >= near_m and ahead <= far_m:
+			_return_to_pool(_active_hazards[i])
+			_active_hazards.remove_at(i)
 
 
 func _advance_hazards(delta: float, distance: float) -> void:
@@ -694,15 +704,31 @@ func _make_segment(index: int) -> Node3D:
 
 func _add_scenery(segment: Node3D, segment_index: int) -> void:
 	for side in [-1.0, 1.0]:
-		for item_index in range(4):
+		for item_index in [0, 2]:
 			var z := -5.0 - float(item_index) * 10.0
 			var x: float = float(side) * (8.0 + _rng.randf_range(0.0, 3.0))
 			var tree := Node3D.new()
 			tree.name = "Tree_%d_%d_%d" % [segment_index, int(side), item_index]
 			tree.position = Vector3(x, 0, z)
 			segment.add_child(tree)
+			if Models.spawn(tree, "tree", Vector3.ZERO, 1.0, _rng.randf() * TAU, 110.0):
+				continue
 			_add_box(tree, "Trunk", Vector3(0.28, 2.2, 0.28), Vector3(0, 1.1, 0), _materials["trunk"])
 			_add_box(tree, "Canopy", Vector3(1.8, 2.1, 1.8), Vector3(0, 2.75, 0), _materials["foliage"])
+		# Dãy nhà phố có cửa sổ và biển hiệu phát sáng.
+		for n in range(3):
+			if Models.spawn(segment, "shophouse", Vector3(side * 15.5, 0, -8.0 - n * 16.0), _rng.randf_range(1.3, 1.8), -side * PI / 2, 150.0):
+				continue
+			var h := _rng.randf_range(4.0, 9.0)
+			var bx: float = side * 14.0
+			var bz := -6.0 - n * 12.0
+			var wall := Color.from_hsv(_rng.randf(), 0.45, 0.32)
+			_add_box(segment, "House", Vector3(4, h, 10), Vector3(bx, h / 2, bz), _material(wall, 0.8))
+			for floor_i in int(h / 2):
+				for k in [-3.0, 0.0, 3.0]:
+					_add_box(segment, "Window", Vector3(0.08, 0.9, 1.6), Vector3(bx - side * 2.02, 2.2 + floor_i * 1.8, bz + k), _materials["lamp"] if _rng.randf() < 0.45 else _materials["shoulder"])
+			var neon := Color.from_hsv(_rng.randf(), 0.9, 1.0)
+			_add_box(segment, "Awning", Vector3(1.2, 0.18, 9), Vector3(bx - side * 2.5, 1.7, bz), _material(neon, 0.5, 1.6))
 		# Brighter warm emissive/additive street lamps on both sides (zero Light3D).
 		for lamp_index in range(4):
 			var lamp_z: float = -6.0 - float(lamp_index) * 12.0
@@ -710,9 +736,10 @@ func _add_scenery(segment: Node3D, segment_index: int) -> void:
 			post.name = "StreetLamp_%d_%d_%d" % [segment_index, int(side), lamp_index]
 			post.position = Vector3(side * 6.0, 0, lamp_z)
 			segment.add_child(post)
-			_add_box(post, "Post", Vector3(0.13, 4.6, 0.13), Vector3(0, 2.3, 0), _materials["shoulder"])
-			_add_box(post, "Arm", Vector3(1.15, 0.1, 0.1), Vector3(-side * 0.52, 4.55, 0), _materials["shoulder"])
-			var glow: MeshInstance3D = _add_box(post, "Glow", Vector3(0.52, 0.12, 0.34), Vector3(-side * 1.02, 4.46, 0), _materials["lamp"])
+			if not Models.spawn(post, "street_lamp", Vector3.ZERO, 1.0, 0.0 if side < 0 else PI, 130.0):
+				_add_box(post, "Post", Vector3(0.13, 4.6, 0.13), Vector3(0, 2.3, 0), _materials["shoulder"])
+				_add_box(post, "Arm", Vector3(1.15, 0.1, 0.1), Vector3(-side * 0.52, 4.55, 0), _materials["shoulder"])
+			var glow: MeshInstance3D = _add_box(post, "Glow", Vector3(0.52, 0.12, 0.34), Vector3(-side * 1.3, 4.5, 0), _materials["lamp"])
 			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var cone_mesh := CylinderMesh.new()
 			cone_mesh.top_radius = 0.24

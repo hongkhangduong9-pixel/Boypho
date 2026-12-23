@@ -1,5 +1,6 @@
 class_name TruckVisual
 extends Node3D
+const Models := preload("res://assets/models/models.gd")
 
 ## Purely visual controller for the M4 flatbed truck with rear ramp.
 ## Contains no gameplay logic, physics, input handling, or Light3D nodes.
@@ -26,6 +27,13 @@ var _chevron_materials: Array[StandardMaterial3D] = []
 
 
 func _ready() -> void:
+	if Models.spawn(self, "truck"):
+		# Giữ đèn hiệu và mũi tên để còn nhấp nháy.
+		for id in ["Chassis", "Flatbed", "Wheels", "RearRamp/RampSurface"]:
+			(get_node(id) as Node3D).visible = false
+		for c in $Cab.get_children():
+			if c.name != &"RoofBeacon":
+				c.visible = false
 	if _beacon_mesh != null:
 		var mat: Material = _beacon_mesh.get_active_material(0)
 		if mat is StandardMaterial3D:

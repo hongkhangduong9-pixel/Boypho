@@ -1,5 +1,6 @@
 class_name MotorcycleVisual
 extends Node3D
+const Models := preload("res://assets/models/models.gd")
 
 const FRONT_WHEEL_RADIUS_M: float = 0.29
 const REAR_WHEEL_RADIUS_M: float = 0.30
@@ -22,7 +23,40 @@ const BRAKE_TAILLIGHT_ENERGY: float = 7.5
 var _taillight_material: StandardMaterial3D = null
 
 
+func _use_model() -> void:
+	var m := Models.spawn(self, "bike")
+	if m == null:
+		return
+	var beam := _headlight_beam
+	var beam_t := global_transform.affine_inverse() * beam.global_transform
+	beam.get_parent().remove_child(beam)
+	for id in ["Chassis", "FrontForkAssembly", "Rider"]:
+		var old := get_node(id)
+		remove_child(old)
+		old.free()
+		var part := m.find_child(id, true, false) as Node3D
+		part.owner = null
+		part.reparent(self, true)
+	m.free()
+	_front_fork = get_node("FrontForkAssembly") as Node3D
+	_front_wheel = get_node("FrontForkAssembly/FrontWheel") as Node3D
+	_rear_wheel = get_node("Chassis/RearWheel") as Node3D
+	_front_fork.add_child(beam)
+	beam.global_transform = global_transform * beam_t
+	_taillight_mesh = get_node("Chassis/Taillight") as MeshInstance3D
+	_body_main = get_node("Chassis/BodyMain") as MeshInstance3D
+	_body_wing = get_node("Chassis/BodyWing") as MeshInstance3D
+	_tail_fairing = get_node("Chassis/TailFairing") as MeshInstance3D
+	_helmet = get_node("Rider/Helmet") as MeshInstance3D
+	_helmet_stripe = get_node("Rider/HelmetStripe") as MeshInstance3D
+	_visor = get_node("Rider/Visor") as MeshInstance3D
+	# Sọc và kính đi theo nón khi nón văng ra.
+	_helmet_stripe.reparent(_helmet, true)
+	_visor.reparent(_helmet, true)
+
+
 func _ready() -> void:
+	_use_model()
 	if _taillight_mesh != null:
 		var mat := _taillight_mesh.get_active_material(0)
 		if mat is StandardMaterial3D:
