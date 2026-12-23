@@ -305,6 +305,15 @@ func _release_all_hazards() -> void:
 		_return_to_pool(entry)
 
 
+# Xoá vật cản trong đoạn [near_m, far_m] phía trước xe.
+func clear_hazards(near_m: float, far_m: float) -> void:
+	for i in range(_active_hazards.size() - 1, -1, -1):
+		var ahead := -float(_active_hazards[i]["z"])
+		if ahead >= near_m and ahead <= far_m:
+			_return_to_pool(_active_hazards[i])
+			_active_hazards.remove_at(i)
+
+
 func _advance_hazards(delta: float, distance: float) -> void:
 	_warning_pulse_time += delta
 	_total_distance_m += distance
@@ -703,6 +712,18 @@ func _add_scenery(segment: Node3D, segment_index: int) -> void:
 			segment.add_child(tree)
 			_add_box(tree, "Trunk", Vector3(0.28, 2.2, 0.28), Vector3(0, 1.1, 0), _materials["trunk"])
 			_add_box(tree, "Canopy", Vector3(1.8, 2.1, 1.8), Vector3(0, 2.75, 0), _materials["foliage"])
+		# Dãy nhà phố có cửa sổ và biển hiệu phát sáng.
+		for n in range(4):
+			var h := _rng.randf_range(4.0, 9.0)
+			var bx: float = side * 14.0
+			var bz := -6.0 - n * 12.0
+			var wall := Color.from_hsv(_rng.randf(), 0.45, 0.32)
+			_add_box(segment, "House", Vector3(4, h, 10), Vector3(bx, h / 2, bz), _material(wall, 0.8))
+			for floor_i in int(h / 2):
+				for k in [-3.0, 0.0, 3.0]:
+					_add_box(segment, "Window", Vector3(0.08, 0.9, 1.6), Vector3(bx - side * 2.02, 2.2 + floor_i * 1.8, bz + k), _materials["lamp"] if _rng.randf() < 0.45 else _materials["shoulder"])
+			var neon := Color.from_hsv(_rng.randf(), 0.9, 1.0)
+			_add_box(segment, "Awning", Vector3(1.2, 0.18, 9), Vector3(bx - side * 2.5, 1.7, bz), _material(neon, 0.5, 1.6))
 		# Brighter warm emissive/additive street lamps on both sides (zero Light3D).
 		for lamp_index in range(4):
 			var lamp_z: float = -6.0 - float(lamp_index) * 12.0

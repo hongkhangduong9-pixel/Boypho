@@ -22,6 +22,13 @@ const TRUCK_FLIGHT_DISTANCE_M: float = 37.0
 @onready var _truck_visual: TruckVisual = $TruckVisual
 @onready var _police_visual: PoliceChaseVisual = $PoliceChaseVisual
 
+const StuntSystem := preload("res://gameplay/stunt_system.gd")
+
+var _stunts: Node3D
+var _police_history: Array = []
+var _police_x := 0.0
+var _police_kmh := 50.0
+var _death_reason := ""
 var _is_paused: bool = false
 var _run_finished: bool = false
 var _last_distance_m: float = 0.0
@@ -74,10 +81,17 @@ func _ready() -> void:
 	if _profile != null and _profile.has_signal("profile_changed"):
 		_profile.connect("profile_changed", Callable(self, "_on_profile_changed"))
 
+	_stunts = StuntSystem.new()
+	_stunts.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_stunts.player = _player
+	_stunts.world = _world
+	_stunts.score = _score
+	_stunts.death_finished.connect(_show_result)
+	add_child(_stunts)
 	_build_pause_overlay()
 	_build_meta_ui()
 	_world.enable_hazards(true)
-	_world.enable_coins(true)
+	_world.enable_coins(false)
 	_world.set_magnet_active(false)
 	_truck_visual.visible = false
 	_police_visual.visible = false
@@ -102,7 +116,9 @@ func _physics_process(delta: float) -> void:
 		_pursuit.report_clean_time(delta)
 	_elapsed_game_time_s += delta
 	_truck_buffs.tick(delta)
-	_update_truck_encounter(delta)
+	_stunts.tick(delta, _truck_visual.visible)
+	if _stunts.ramp == null:
+		_update_truck_encounter(delta)
 	_update_police_visual(delta)
 
 
@@ -144,16 +160,16 @@ func _on_pursuit_distance_changed(normalized_gap: float) -> void:
 
 
 func _update_police_visual(delta: float) -> void:
-	var camera: Camera3D = _player.get_node_or_null("Camera3D") as Camera3D
-	var camera_back_m: float = 3.6
-	if camera != null:
-		camera_back_m = absf(camera.global_position.z - _player.global_position.z)
-	var visible_gap_m: float = lerpf(1.15, maxf(camera_back_m - 0.8, 1.45), _pursuit.normalized_gap)
-	_police_visual.global_position = Vector3(
-		_player.global_position.x * 0.92,
-		0.0,
-		_player.global_position.z + visible_gap_m
-	)
+	# CSGT phản ứng trễ 0,45 s cả khi đổi hướng lẫn đổi tốc độ.
+	_police_history.append([_elapsed_game_time_s, _player.global_position.x, _player.speed_kmh])
+	while _police_history.size() > 1 and _police_history[0][0] < _elapsed_game_time_s - 0.45:
+		_police_history.pop_front()
+	var past: Array = _police_history[0]
+	_police_x = lerpf(_police_x, past[1], 1.0 - exp(-4.0 * delta))
+	_police_kmh = lerpf(_police_kmh, past[2], 1.0 - exp(-2.0 * delta))
+	var lag := clampf((_player.speed_kmh - _police_kmh) * 0.03, -0.4, 1.0)
+	_police_visual.global_position = Vector3(_police_x, 0.0, lerpf(1.9, 3.2, _pursuit.normalized_gap) + lag)
+	_police_visual.rotation.z = clampf((_police_x - past[1]) * 0.15, -0.4, 0.4)
 	_police_visual.set_siren_active(true)
 	_police_visual.spin_wheels(_player.speed_kmh / 3.6 * delta)
 
@@ -163,6 +179,8 @@ func _on_near_miss(points: int) -> void:
 
 
 func _on_obstacle_hit(severity: int) -> void:
+	if _stunts.airborne:
+		return
 	_vibrate_if_enabled(70 if severity < 2 else 150)
 	if _truck_buffs.try_block_hit():
 		return
@@ -195,9 +213,15 @@ func _finish_run(reason: String) -> void:
 	_truck_visual.visible = false
 	_police_visual.visible = true
 	_truck_buffs.reset_run()
+	_death_reason = reason
+	_stunts.start_death()
+
+
+func _show_result() -> void:
 	var final_score: int = _score.finish_run()
-	var record: int = int(_score.record)
-	_hud.show_game_over(final_score, record, reason)
+	if _profile != null and _profile.has_method("add_coins"):
+		_profile.call("add_coins", final_score / 100)
+	_hud.show_game_over(final_score, int(_score.record), _death_reason)
 	_refresh_meta_ui()
 
 
@@ -223,6 +247,10 @@ func _restart_run() -> void:
 	_truck_visual.visible = false
 	_police_visual.visible = true
 	_truck_buffs.reset_run()
+	_stunts.reset()
+	_police_history.clear()
+	_police_x = 0.0
+	_police_kmh = 50.0
 	_player.reset_run()
 	_world.reset_world()
 	_pursuit.reset_run()
