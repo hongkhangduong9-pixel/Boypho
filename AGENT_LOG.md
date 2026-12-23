@@ -1,5 +1,8 @@
 # AGENT LOG (mới nhất ở trên)
 Nhánh mới nhất: `task/M11-juice`. CHƯA lần nào chạy trong Godot (M8–M11 do Claude viết, môi trường không có Godot).
+## M18 — âm thanh bằng file
+- `gameplay/sfx.gd` nạp 18 file `.ogg` trong `assets/audio/` (render từ code cũ), bỏ tổng hợp lúc chạy và bỏ cờ `user://audio_boot`. Đã test nạp/phát bằng Godot 4.8 headless, CHƯA thử trên Android. Lỗi văng chưa rõ nguyên nhân.
+
 ## M12 — âm thanh, vật lý khi ngã, hiệu ứng
 - Đã gắn 14 model (assets/models/models.gd). Bánh xe tải không quay. Cần đo FPS.
 - `gameplay/sfx.gd` mới; bỏ chữ khi né; hết đụng vật cản khi đang trên xe tải. CHƯA chạy trong Godot.
