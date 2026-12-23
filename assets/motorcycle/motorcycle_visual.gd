@@ -1,4 +1,4 @@
-class_name MotorcycleVisual
+
 extends Node3D
 const Models := preload("res://assets/models/models.gd")
 
