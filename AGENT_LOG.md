@@ -1,5 +1,9 @@
 # AGENT LOG (mới nhất ở trên)
 Nhánh mới nhất: `task/M11-juice`. CHƯA lần nào chạy trong Godot (M8–M11 do Claude viết, môi trường không có Godot).
+## M12 — âm thanh, vật lý khi ngã, hiệu ứng
+- Đã gắn 14 model (assets/models/models.gd). Bánh xe tải không quay. Cần đo FPS.
+- `gameplay/sfx.gd` mới; bỏ chữ khi né; hết đụng vật cản khi đang trên xe tải. CHƯA chạy trong Godot.
+
 
 ## M11 — ánh sáng, camera, cảnh ngã, trò hài
 - `gameplay/juice.gd`: đèn trăng có bóng, đèn pha, đèn CSGT chớp; camera nghiêng/rung; lời thoại; 3 lần né sát = NƯỚC MÍA TURBO (+35 km/h); ngã: chậm hình, bánh xe + nón văng, CSGT tới hỏi giấy tờ, sao quay.

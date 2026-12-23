@@ -1,5 +1,6 @@
 class_name PoliceChaseVisual
 extends Node3D
+const Models := preload("res://assets/models/models.gd")
 
 ## Purely visual stylized pursuit motorcycle for M6-02.
 ## Original low-poly asset: no real badges/logos, no gameplay logic, no Light3D.
@@ -25,6 +26,13 @@ var _blue_mat: StandardMaterial3D = null
 
 
 func _ready() -> void:
+	var model := Models.spawn(self, "police_bike")
+	if model:
+		for c in get_children():
+			if c is Node3D and c != model and c.name != &"Lightbar":
+				c.visible = false
+		_front_wheel = model.find_child("FrontWheel", true, false) as Node3D
+		_rear_wheel = model.find_child("RearWheel", true, false) as Node3D
 	if _beacon_red != null:
 		var rm: Material = _beacon_red.get_active_material(0)
 		if rm is StandardMaterial3D:

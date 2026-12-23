@@ -5,6 +5,7 @@ extends RefCounted
 ## All models use shared StandardMaterial3D instances, base pivot at Y=0,
 ## and face toward +Z (oncoming) or across X (crossing dog).
 
+const Models := preload("res://assets/models/models.gd")
 const HAZARD_POTHOLE := "pothole"
 const HAZARD_BRANCH := "branch"
 const HAZARD_CART := "cart"
@@ -51,19 +52,25 @@ static func build_hazard_node(kind: String, materials: Dictionary) -> Node3D:
 	body.name = "VisualBody"
 	root.add_child(body)
 
-	match kind:
-		HAZARD_POTHOLE:
-			_build_pothole(body, materials)
-		HAZARD_BRANCH:
-			_build_branch(body, materials)
-		HAZARD_CART:
-			_build_noodle_cart(body, materials)
-		HAZARD_CAR:
-			_build_alley_car(body, materials)
-		HAZARD_DOG:
-			_build_dog(body, materials)
-		_:
-			_build_pothole(body, materials)
+	var cfg: Array = {HAZARD_CAR: ["car", 0.88], HAZARD_CART: ["noodle_cart", 0.9], HAZARD_DOG: ["dog", 0.85],
+		HAZARD_POTHOLE: ["pothole", 0.75], HAZARD_BRANCH: ["fallen_branch", 0.75]}.get(kind, [])
+	if not cfg.is_empty() and Models.spawn(body, cfg[0], Vector3.ZERO, cfg[1]):
+		if kind == HAZARD_POTHOLE:
+			Models.spawn(body, "barrier", Vector3(0, 0, -1.1), 0.6)
+	else:
+		match kind:
+			HAZARD_POTHOLE:
+				_build_pothole(body, materials)
+			HAZARD_BRANCH:
+				_build_branch(body, materials)
+			HAZARD_CART:
+				_build_noodle_cart(body, materials)
+			HAZARD_CAR:
+				_build_alley_car(body, materials)
+			HAZARD_DOG:
+				_build_dog(body, materials)
+			_:
+				_build_pothole(body, materials)
 
 	var is_heavy := kind == HAZARD_CART or kind == HAZARD_CAR or kind == HAZARD_DOG
 	var warn_mat: Material = materials["warn_heavy"] if is_heavy else materials["warn_light"]

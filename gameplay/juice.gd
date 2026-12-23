@@ -12,6 +12,10 @@ var taunt_t := 0.0
 var dead_t := -1.0
 var blink: Array = []
 var stars := Node3D.new()
+var sfx: Node
+var flame: CPUParticles3D
+var sparks: CPUParticles3D
+var screen := ColorRect.new()
 
 
 func _ready() -> void:
@@ -48,6 +52,81 @@ func _ready() -> void:
 		s.position = Vector3(cos(i * TAU / 5), 0, sin(i * TAU / 5)) * 0.5
 		stars.add_child(s)
 	stars.visible = false
+	sfx = preload("res://gameplay/sfx.gd").new()
+	sfx.juice = self
+	add_child(sfx)
+	flame = _particles(player, Color(0.3, 0.8, 1.0), 40, 0.22, 7.0, Vector3(0, 0, 1), 9.0)
+	flame.position = Vector3(0.15, 0.45, 1.0)
+	sparks = _particles(player, Color(1.0, 0.6, 0.15), 36, 0.35, 6.0, Vector3(0, 0.5, 1), 30.0)
+	sparks.position = Vector3(0, 0.08, 0.7)
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	add_child(layer)
+	screen.color = Color.TRANSPARENT
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(screen)
+
+
+func _particles(parent: Node, color: Color, amount: int, life: float, speed: float, dir: Vector3, spread: float) -> CPUParticles3D:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE * 0.09
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	mesh.material = m
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	var p := CPUParticles3D.new()
+	p.mesh = mesh
+	p.emitting = false
+	p.amount = amount
+	p.lifetime = life
+	p.local_coords = false
+	p.direction = dir
+	p.spread = spread
+	p.initial_velocity_min = speed * 0.5
+	p.initial_velocity_max = speed
+	p.scale_amount_curve = curve
+	parent.add_child(p)
+	return p
+
+
+func burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
+	var p := _particles(self, color, amount, 0.8, speed, Vector3.UP, 75.0)
+	p.global_position = at
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.emitting = true
+	var tw := p.create_tween()
+	tw.tween_interval(1.5)
+	tw.tween_callback(p.queue_free)
+
+
+func flash(color: Color) -> void:
+	screen.color = color
+	screen.create_tween().tween_property(screen, "color:a", 0.0, 0.35)
+
+
+func bounced(at: Vector3, strength: float) -> void:
+	sfx.play("thud", clampf(strength - 9.0, -12.0, 3.0), randf_range(0.8, 1.2))
+	burst(at, Color(0.55, 0.55, 0.6), 18, 3.5)
+	burst(at, Color(1.0, 0.7, 0.2), 12, 6.0)
+	shake = maxf(shake, minf(strength * 0.015, 0.2))
+
+
+func launched() -> void:
+	sfx.play("jump")
+
+
+func landed() -> void:
+	sfx.play("thud", 2.0)
+	shake = 0.18
+	burst(player.global_position + Vector3(0, 0.1, 0.4), Color(1.0, 0.7, 0.2), 30, 6.0)
+	var pv: Node3D = player.get_node("VisualPivot")
+	pv.scale = Vector3(1.2, 0.75, 1.1)
+	pv.create_tween().tween_property(pv, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func say(text: String, at: Vector3, color := Color.WHITE) -> void:
@@ -68,19 +147,24 @@ func say(text: String, at: Vector3, color := Color.WHITE) -> void:
 
 
 func near_miss(_points: int) -> void:
+	if player.airborne:
+		return
 	combo += 1
-	var at := player.global_position + Vector3(0, 2.0, -3)
+	sfx.play("whoosh", -2.0, randf_range(0.9, 1.2))
+	boost = maxf(boost, 0.25)
 	if combo % 3 == 0:
 		player.speed_kmh = minf(player.speed_kmh + 35.0, 200.0)
 		boost = 1.0
-		say("NƯỚC MÍA TURBO!", at, Color.GREEN_YELLOW)
-	else:
-		say(["HÚ HỒN!", "SUÝT NỮA!", "ẢO MA!"].pick_random(), at, Color.CYAN)
+		sfx.play("turbo")
+		flash(Color(0.3, 0.9, 1.0, 0.25))
 
 
 func hit() -> void:
 	combo = 0
 	shake = 0.25
+	sfx.play("hit", 3.0)
+	flash(Color(1.0, 0.1, 0.05, 0.35))
+	burst(player.global_position + Vector3(0, 0.6, -0.8), Color(1.0, 0.65, 0.15), 30, 7.0)
 	say("ÁI DA!", player.global_position + Vector3(0, 2.0, -2), Color.ORANGE)
 
 
@@ -88,6 +172,13 @@ func start_death() -> void:
 	dead_t = 0.0
 	shake = 0.35
 	Engine.time_scale = 0.3
+	sfx.play("crash", 4.0)
+	flash(Color(1.0, 1.0, 1.0, 0.7))
+	var front := player.global_position + Vector3(0, 0.7, -0.9)
+	burst(front, Color(1.0, 0.65, 0.15), 60, 11.0)
+	burst(front, Color(0.6, 0.8, 0.9), 30, 7.0)
+	flame.emitting = false
+	sparks.emitting = false
 	say("BỐP!!!", player.global_position + Vector3(0, 1.8, -1.5), Color.RED)
 
 
@@ -97,6 +188,9 @@ func reset() -> void:
 	shake = 0.0
 	boost = 0.0
 	stars.visible = false
+	screen.color = Color.TRANSPARENT
+	flame.emitting = false
+	sparks.emitting = false
 
 
 func _physics_process(delta: float) -> void:
@@ -113,6 +207,8 @@ func _physics_process(delta: float) -> void:
 	if dead_t >= 0.0:
 		_death_show(delta)
 		return
+	flame.emitting = boost > 0.3 or player._action_axis > 0.5
+	sparks.emitting = not player.airborne and (player._action_axis < -0.3)
 	cam.rotate_object_local(Vector3.BACK, -player.velocity.x * 0.012)
 	cam.fov += boost * 14.0
 	taunt_t -= delta

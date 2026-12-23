@@ -97,6 +97,9 @@ func _ready() -> void:
 	add_child(_juice)
 	_world.near_miss.connect(_juice.near_miss)
 	_pursuit.distance_changed.connect(func(g: float) -> void: _juice.gap = g)
+	_stunts.launched.connect(_juice.launched)
+	_stunts.landed.connect(_juice.landed)
+	_stunts.bounced.connect(_juice.bounced)
 	var road: StandardMaterial3D = _world._materials["asphalt"]  # đường ướt bóng
 	road.roughness = 0.16
 	road.metallic = 0.45
@@ -117,6 +120,8 @@ func _ready() -> void:
 	_apply_profile_settings()
 	_refresh_meta_ui()
 	_enter_meta_menu()
+	for ui: Node in [_meta_layer, _hud, _pause_layer]:
+		_juice.sfx.hook_buttons(ui)
 
 
 func _physics_process(delta: float) -> void:
@@ -191,7 +196,7 @@ func _on_near_miss(points: int) -> void:
 
 
 func _on_obstacle_hit(severity: int) -> void:
-	if _stunts.airborne:
+	if _stunts.airborne or _truck_riding or _truck_flying:
 		return
 	_vibrate_if_enabled(70 if severity < 2 else 150)
 	if _truck_buffs.try_block_hit():
@@ -233,6 +238,7 @@ func _finish_run(reason: String) -> void:
 
 
 func _show_result() -> void:
+	_juice.sfx.play("over")
 	var final_score: int = _score.finish_run()
 	if _profile != null and _profile.has_method("add_coins"):
 		_profile.call("add_coins", final_score / 100)

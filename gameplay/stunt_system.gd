@@ -1,6 +1,10 @@
 extends Node3D
+const Models := preload("res://assets/models/models.gd")
 
 signal death_finished
+signal launched
+signal landed
+signal bounced(at: Vector3, strength: float)
 
 const PIVOT_C := Vector3(0, 0.7, 0)
 
@@ -20,6 +24,7 @@ var rider_parent: Node
 var bodies: Array = []
 var homes: Array = []
 var done_t := 0.0
+var dead_time := 0.0
 var label: Label3D
 
 
@@ -131,17 +136,18 @@ func _make_ramp() -> void:
 	add_child(ramp)
 	ramp.position = Vector3([-3.0, 0.0, 3.0].pick_random(), 0, -150)
 	var h := 1.9 if big else 0.85
-	var deck := PrismMesh.new()
-	deck.left_to_right = 1.0
-	deck.size = Vector3(6.0 if big else 3.6, h, 2.5)
-	_part(deck, Vector3(0, h / 2, 0), Color(0.95, 0.7, 0.05), 0.25).rotation.y = PI / 2
-	for side in [-1.3, 1.3]:
-		for i in 5:
-			var lamp := BoxMesh.new()
-			lamp.size = Vector3(0.14, 0.14, 0.4)
-			var z := 2.4 - i * 1.1 if big else 1.4 - i * 0.65
-			var deck_len := deck.size.x
-			_part(lamp, Vector3(side, h * clampf(0.5 - z / deck_len, 0, 1) + 0.1, z), Color(1, 0.2, 0.8) if big else Color(0.1, 0.9, 1), 3.0)
+	if not Models.spawn(ramp, "ramp_big" if big else "ramp_small"):
+		var deck := PrismMesh.new()
+		deck.left_to_right = 1.0
+		deck.size = Vector3(6.0 if big else 3.6, h, 2.5)
+		_part(deck, Vector3(0, h / 2, 0), Color(0.95, 0.7, 0.05), 0.25).rotation.y = PI / 2
+		for side in [-1.3, 1.3]:
+			for i in 5:
+				var lamp := BoxMesh.new()
+				lamp.size = Vector3(0.14, 0.14, 0.4)
+				var z := 2.4 - i * 1.1 if big else 1.4 - i * 0.65
+				var deck_len := deck.size.x
+				_part(lamp, Vector3(side, h * clampf(0.5 - z / deck_len, 0, 1) + 0.1, z), Color(1, 0.2, 0.8) if big else Color(0.1, 0.9, 1), 3.0)
 	world.clear_hazards(135.0, 168.0)
 
 
@@ -208,6 +214,7 @@ func _launch() -> void:
 	airborne = true
 	player.airborne = true
 	t = 0.0
+	launched.emit()
 	dur = 2.3 if big else 1.15
 	var jump_m := player.speed_kmh / 3.6 * dur
 	world.clear_hazards(-5.0, jump_m + 40.0)
@@ -227,58 +234,111 @@ func _land() -> void:
 		rider.transform = rider_home
 	score.add_bonus(1000 if big else 500)
 	label.visible = false
+	landed.emit()
 
 
 func start_death() -> void:
 	Engine.time_scale = 1.0
+	_cine_end()
 	_find_rider()
 	airborne = false
 	label.visible = false
 	done_t = 0.0
+	dead_time = 0.0
 	bodies.clear()
 	var pivot: Node3D = player.get_node("VisualPivot")
-	bodies.append(_body(pivot, Vector3(randf_range(-3, 3), 6, -8), Vector3(5, 2, 7), Vector3(0, 0, PI / 2), 0.35))
-	for wheel_name in ["FrontWheel", "RearWheel"]:  # bánh xe văng và lăn đi
-		_detach(pivot.find_child(wheel_name, true, false), Vector3(randf_range(-6, 6), 7, -11), Vector3(20, 0, 2), Vector3(0, 0, PI / 2), 0.1)
+	# Quán tính theo tốc độ lúc va chạm.
+	var f := clampf(player.speed_kmh / 3.6, 10.0, 40.0)
+	var side := player.velocity.x + randf_range(-2.0, 2.0)
+	for wheel_name in ["FrontWheel", "RearWheel"]:
+		_detach(pivot.find_child(wheel_name, true, false), Vector3(randf_range(-5, 5), randf_range(4, 7), -f * 0.6), Vector3(-18, 0, randf_range(-3, 3)))
 	if rider:
-		_detach(rider.find_child("Helmet", true, false), Vector3(randf_range(-5, 5), 12, -6), Vector3(8, 9, 0), Vector3.ZERO, 0.18)
+		_detach(rider.find_child("Helmet", true, false), Vector3(randf_range(-4, 4), 9, -f * 0.55), Vector3(8, 9, 3))
 		rider.reparent(self, true)
-		bodies.append(_body(rider, Vector3(randf_range(-3, 3), 10, -12), Vector3(-14, 6, 4), Vector3(-PI / 2, 0, 0), 0.15))
+		bodies.append(_body(rider, Vector3(side, 8.0 + f * 0.08, -f * 0.5), Vector3(-9, randf_range(-3, 3), randf_range(-3, 3))))
+	bodies.append(_body(pivot, Vector3([-5.0, 5.0].pick_random(), 5.0, f * 0.12), Vector3(-5, randf_range(-3, 3), randf_range(4, 7))))
 
 
-func _detach(n: Node3D, v: Vector3, spin: Vector3, rest: Vector3, floor_y: float) -> void:
+func _detach(n: Node3D, v: Vector3, spin: Vector3) -> void:
 	if n == null:
 		return
 	homes.append([n, n.get_parent(), n.transform])
 	n.reparent(self, true)
-	bodies.append(_body(n, v, spin, rest, floor_y))
+	bodies.append(_body(n, v, spin))
 
 
-func _body(n: Node3D, v: Vector3, spin: Vector3, rest: Vector3, floor_y: float) -> Dictionary:
-	return {"n": n, "v": v, "s": spin, "rest": rest, "y": floor_y, "hits": 0}
+# Hộp bao của model, dùng để va chạm đúng với mặt đường.
+func _bounds(n: Node3D) -> AABB:
+	var inv := n.global_transform.affine_inverse()
+	var list := n.find_children("*", "MeshInstance3D", true, false)
+	if n is MeshInstance3D:
+		list.append(n)
+	var box := AABB()
+	var first := true
+	for m: MeshInstance3D in list:
+		if not m.visible or String(m.name).containsn("beam"):
+			continue
+		var a: AABB = (inv * m.global_transform) * m.get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	return box
+
+
+func _body(n: Node3D, v: Vector3, spin: Vector3) -> Dictionary:
+	var box := _bounds(n)
+	var e := (box.size * 0.5).clamp(Vector3.ONE * 0.08, Vector3(1.0, 1.0, 1.2))
+	var c := box.get_center()
+	return {"n": n, "v": v, "s": spin, "e": e, "c": c, "p": n.global_transform * c, "rest": false}
 
 
 func _physics_process(delta: float) -> void:
 	if bodies.is_empty():
 		return
+	dead_time += delta
 	var settled := true
 	for b in bodies:
-		if b.hits >= 2:
+		if b.rest:
 			continue
 		settled = false
 		var n: Node3D = b.n
-		b.v.y -= 18.0 * delta
-		n.global_position += b.v * delta
-		n.rotation += b.s * delta
-		if n.global_position.y <= b.y and b.v.y < 0:
-			n.global_position.y = b.y
-			b.hits += 1
-			b.v = Vector3(b.v.x * 0.5, -b.v.y * 0.35, b.v.z * 0.5)
-			b.s *= 0.5
-			if b.hits >= 2:
-				n.rotation = b.rest
-	if settled:
+		var rot: Basis = n.global_basis
+		var v: Vector3 = b.v
+		var s: Vector3 = b.s
+		var p: Vector3 = b.p
+		var e: Vector3 = b.e
+		v.y -= 18.0 * delta
+		p += v * delta
+		if s.length() > 0.001:
+			rot = Basis(s.normalized(), s.length() * delta) * rot
+		var half := absf(rot.x.y) * e.x + absf(rot.y.y) * e.y + absf(rot.z.y) * e.z
+		if absf(p.x) > 6.5:
+			p.x = clampf(p.x, -6.5, 6.5)
+			v.x *= -0.5
+		if p.y <= half:
+			p.y = half
+			if v.y < -3.0:
+				bounced.emit(Vector3(p.x, 0.05, p.z), -v.y)
+				v = Vector3(v.x * 0.7, -v.y * 0.35, v.z * 0.7)
+				s = s * 0.5 + Vector3(v.z, 0, -v.x) * 0.3
+			else:
+				v.y = 0.0
+				v *= exp(-2.5 * delta)
+				s *= exp(-5.0 * delta)
+				# Đổ xuống nằm trên mặt phẳng nhất.
+				var up: Vector3 = rot[e.min_axis_index()].normalized()
+				if up.y < 0.0:
+					up = -up
+				var axis := up.cross(Vector3.UP)
+				if axis.length() > 0.001:
+					rot = Basis(axis.normalized(), minf(up.angle_to(Vector3.UP), 6.0 * delta)) * rot
+				b.rest = v.length() < 0.6 and s.length() < 0.8 and up.y > 0.99
+		var c: Vector3 = b.c
+		n.global_transform = Transform3D(rot, p - rot * c)
+		b.v = v
+		b.s = s
+		b.p = p
+	if settled or dead_time > 5.0:
 		done_t += delta
-		if done_t > 1.8:
+		if done_t > 0.6:
 			bodies.clear()
 			death_finished.emit()
