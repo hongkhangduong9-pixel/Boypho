@@ -134,8 +134,6 @@ func _physics_process(delta: float) -> void:
 	_elapsed_game_time_s += delta
 	_truck_buffs.tick(delta)
 	_stunts.tick(delta, _truck_visual.visible)
-	if _stunts.ramp == null:
-		_update_truck_encounter(delta)
 	_update_police_visual(delta)
 
 
@@ -199,6 +197,9 @@ func _on_obstacle_hit(severity: int) -> void:
 	if _stunts.airborne or _truck_riding or _truck_flying:
 		return
 	_vibrate_if_enabled(70 if severity < 2 else 150)
+	if _juice.block.use_life():
+		_world.clear_hazards.call_deferred(-4.0, 4.0)
+		return
 	if _truck_buffs.try_block_hit():
 		return
 	if severity < 2:

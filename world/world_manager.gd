@@ -355,6 +355,22 @@ func _advance_hazards(delta: float, distance: float) -> void:
 				var b_scale: float = lerpf(0.88, 1.18, pulse_wave)
 				warn_beacon.scale = Vector3(b_scale, b_scale, b_scale)
 
+		# Chó chạy ngang, xe tạt vào, cành rơi; vào đúng làn khi còn 25 m.
+		var vb: Node3D = entry.get("visual_body") as Node3D
+		if vb != null and not bool(entry["dog_dodging"]):
+			var a := clampf((-new_z - 25.0) / 25.0, 0.0, 1.0)
+			var side := float(int(entry["lane"]) - 1)
+			if side == 0.0:
+				side = 1.0 if int(entry["row_id"]) % 2 == 0 else -1.0
+			match String(entry["kind"]):
+				"dog":
+					vb.position = Vector3(side * 6.0 * a, absf(sin(new_z * 1.5)) * 0.25, 0)
+					vb.rotation.y = PI if side > 0.0 else 0.0
+				"car":
+					vb.position.x = side * 4.5 * a
+				"branch":
+					vb.position.y = 7.0 * a
+
 		# Dog comic dodge jump when hit so only the player crashes.
 		if bool(entry["dog_dodging"]):
 			var visual_body: Node3D = entry.get("visual_body") as Node3D

@@ -1,5 +1,8 @@
 # AGENT LOG (mới nhất ở trên)
 Nhánh mới nhất: `task/M11-juice`. CHƯA lần nào chạy trong Godot (M8–M11 do Claude viết, môi trường không có Godot).
+## M19 — 2 sự kiện, coin mạng
+- Sửa mất người lái sau khi chơi lại. Ngã tư (vuốt lên), xe tải chắn (vuốt xuống), coin +1 mạng, chó/xe/cành di chuyển, bỏ xe buff (test cũ về xe buff có thể fail). Mới kiểm tra cú pháp, CHƯA chơi thử.
+
 ## M18 — âm thanh bằng file
 - `gameplay/sfx.gd` nạp 18 file `.ogg` trong `assets/audio/` (render từ code cũ), bỏ tổng hợp lúc chạy và bỏ cờ `user://audio_boot`. Đã test nạp/phát bằng Godot 4.8 headless, CHƯA thử trên Android. Lỗi văng chưa rõ nguyên nhân.
 

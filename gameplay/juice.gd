@@ -224,6 +224,7 @@ func start_death() -> void:
 func reset() -> void:
 	block.reset()
 	if doll:
+		doll.follow = null  # nếu không, frame cuối của ragdoll ẩn lại người lái
 		doll.queue_free()
 		doll = null
 	if stunts.rider:
