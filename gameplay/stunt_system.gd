@@ -241,9 +241,9 @@ func start_death() -> void:
 	for wheel_name in ["FrontWheel", "RearWheel"]:  # bánh xe văng và lăn đi
 		_detach(pivot.find_child(wheel_name, true, false), Vector3(randf_range(-6, 6), 7, -11), Vector3(20, 0, 2), Vector3(0, 0, PI / 2), 0.1)
 	if rider:
-		_detach(rider.find_child("Helmet", true, false), Vector3(randf_range(-5, 5), 12, -6), Vector3(8, 9, 0), Vector3.ZERO, -1.3)
+		_detach(rider.find_child("Helmet", true, false), Vector3(randf_range(-5, 5), 12, -6), Vector3(8, 9, 0), Vector3.ZERO, 0.18)
 		rider.reparent(self, true)
-		bodies.append(_body(rider, Vector3(randf_range(-3, 3), 10, -12), Vector3(-14, 6, 4), Vector3(-PI / 2, 0, 0), 0.0))
+		bodies.append(_body(rider, Vector3(randf_range(-3, 3), 10, -12), Vector3(-14, 6, 4), Vector3(-PI / 2, 0, 0), 0.15))
 
 
 func _detach(n: Node3D, v: Vector3, spin: Vector3, rest: Vector3, floor_y: float) -> void:

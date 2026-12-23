@@ -128,7 +128,7 @@ func _death_show(delta: float) -> void:
 	if dead_t > 0.25:
 		Engine.time_scale = 1.0
 	var who: Node3D = stunts.rider if stunts.rider else player
-	var at := who.global_position
+	var at := who.global_position + Vector3(0, 0, -0.8)
 	var cam: Camera3D = stunts.cam
 	if not cam.current:
 		cam.global_transform = player.get_node("Camera3D").global_transform
@@ -140,7 +140,7 @@ func _death_show(delta: float) -> void:
 	if dead_t > 1.0:
 		police.global_position = police.global_position.lerp(at + Vector3(-1.4, -at.y, 1.2), k)
 		stars.visible = true
-		stars.global_position = at + Vector3(0, 0.9, -0.6)
+		stars.global_position = at + Vector3(0, 0.6, -0.7)
 		stars.rotate_y(delta * 5.0)
 	if before < 1.5 and dead_t >= 1.5:
 		say("Giấy tờ xe đâu em?", police.global_position + Vector3(0, 2.3, 0), Color.YELLOW)
