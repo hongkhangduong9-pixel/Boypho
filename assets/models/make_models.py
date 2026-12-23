@@ -35,7 +35,7 @@ class N:
 
     # superellipsoid: e nhỏ = hộp bo góc, e = 1 = cầu
     def ell(s, m, size, at, e1=.3, e2=.3, R=np.eye(3)):
-        u, v = np.meshgrid(np.linspace(-np.pi/2, np.pi/2, 11), np.linspace(-np.pi, np.pi, 19), indexing="ij")
+        u, v = np.meshgrid(np.linspace(-np.pi/2, np.pi/2, 11 if max(size) >= .2 else 7), np.linspace(-np.pi, np.pi, 19 if max(size) >= .2 else 11), indexing="ij")
         a = np.array(size) / 2
         cu, su, cv, sv = np.cos(u), np.sin(u), np.cos(v), np.sin(v)
         P = np.stack([S(cu, e1)*S(cv, e2), S(su, e1), S(cu, e1)*S(sv, e2)], -1) * a
