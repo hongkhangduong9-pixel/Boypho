@@ -9,7 +9,7 @@ var _next := 0
 var _engine: AudioStreamPlayer
 var _siren: AudioStreamPlayer
 var _music: AudioStreamPlayer
-var _mute := DisplayServer.get_name() == "headless"  # CI: không phát, khỏi rò object
+var _mute := DisplayServer.get_name() == "headless" or OS.has_feature("android")  # CI + chế độ an toàn
 
 
 func _ready() -> void:

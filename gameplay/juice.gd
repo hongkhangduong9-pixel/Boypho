@@ -87,6 +87,12 @@ func _ready() -> void:
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(screen)
+	if OS.has_feature("android"):  # CHẾ ĐỘ AN TOÀN: thử khoanh vùng lỗi văng
+		moon.shadow_enabled = false
+		for n: Node3D in [moon, head, rain] + blink:
+			n.visible = false
+		var env := (get_parent().get_node("WorldEnvironment") as WorldEnvironment).environment
+		env.glow_enabled = false
 
 
 func _particles(parent: Node, color: Color, amount: int, life: float, speed: float, dir: Vector3, spread: float) -> CPUParticles3D:
