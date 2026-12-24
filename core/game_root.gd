@@ -26,6 +26,7 @@ const StuntSystem := preload("res://gameplay/stunt_system.gd")
 
 var _stunts: Node3D
 var _juice: Node3D
+const POLICE_SIDE_M := 1.05
 var _police_history: Array = []
 var _police_x := 0.0
 var _police_kmh := 50.0
@@ -183,7 +184,8 @@ func _update_police_visual(delta: float) -> void:
 	_police_x = lerpf(_police_x, past[1], 1.0 - exp(-4.0 * delta))
 	_police_kmh = lerpf(_police_kmh, past[2], 1.0 - exp(-2.0 * delta))
 	var lag := clampf((_player.speed_kmh - _police_kmh) * 0.03, -0.4, 1.0)
-	_police_visual.global_position = Vector3(_police_x, 0.0, lerpf(1.9, 3.2, _pursuit.normalized_gap) + lag)
+	# Chạy lệch phải một chút để không che mất xe (skin) của người chơi.
+	_police_visual.global_position = Vector3(_police_x + POLICE_SIDE_M, 0.0, lerpf(1.9, 3.2, _pursuit.normalized_gap) + lag)
 	_police_visual.rotation.z = clampf((_police_x - past[1]) * 0.15, -0.4, 0.4)
 	_police_visual.set_siren_active(true)
 	_police_visual.spin_wheels(_player.speed_kmh / 3.6 * delta)

@@ -1,7 +1,8 @@
 class_name Garage
 extends Control
 
-## Màn hình gara chọn và mua xe/nón theo snapshot từ PlayerProfile.
+## Màn hình gara chọn và mua xe/kiểu tóc theo snapshot từ PlayerProfile.
+## (category "helmet" giữ nguyên id cũ để không mất dữ liệu; boy phố không đội mũ.)
 ## Không tự trừ ví hay tự lưu profile; chỉ phát purchase_requested/select_requested.
 
 signal back_requested
@@ -296,41 +297,41 @@ func _build_default_catalog() -> Dictionary:
 		VEHICLE_CATEGORY: [
 			{
 				"id": DEFAULT_VEHICLE_ID,
-				"name": "Wave Đêm",
+				"name": "Hắc Mã 110",
 				"price": 0,
-				"description": "Xe mở khóa sẵn, dễ lái ở tốc độ nền 50 km/h.",
+				"description": "Xe số đen bạc mở khóa sẵn, dễ lái ở 50 km/h.",
 			},
 			{
 				"id": &"street_neon",
-				"name": "Neon X",
+				"name": "Tia Chớp 150",
 				"price": 150,
-				"description": "Dáng thể thao xanh cyan, bám cua gắt.",
+				"description": "Côn tay xanh, mâm xanh, pô bạc.",
 			},
 			{
 				"id": &"turbo_red",
-				"name": "Lửa Đỏ",
+				"name": "Hổ Vàng 155",
 				"price": 320,
-				"description": "Khung nhẹ, tạo điểm nhấn rực rỡ trên phố đêm.",
+				"description": "Đen nhám tem vàng, mâm vàng.",
 			},
 		],
 		HELMET_CATEGORY: [
 			{
 				"id": DEFAULT_HELMET_ID,
-				"name": "Nón Vàng",
+				"name": "Tóc Vàng Hoe",
 				"price": 0,
-				"description": "Nón bảo hiểm mặc định, nổi bật trong bóng tối.",
+				"description": "Đầu vuốt chuẩn boy phố. Nón bảo hiểm? Để ở nhà.",
 			},
 			{
 				"id": &"visor_cyan",
-				"name": "Kính Cyan",
+				"name": "Tóc Xanh Neon",
 				"price": 80,
-				"description": "Kính chắn gió phản quang xanh lam.",
+				"description": "Nhuộm xanh neon, từ xa đã thấy.",
 			},
 			{
 				"id": &"rider_pro",
-				"name": "Fullface Đen",
+				"name": "Tóc Bạch Kim",
 				"price": 180,
-				"description": "Phong cách đua đêm tối giản, chắc chắn.",
+				"description": "Tẩy trắng bạch kim, chơi lớn.",
 			},
 		],
 	}

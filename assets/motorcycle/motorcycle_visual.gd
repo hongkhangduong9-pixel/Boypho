@@ -1,6 +1,11 @@
-
 extends Node3D
-const Models := preload("res://assets/models/models.gd")
+## Xe + người lái. 3 skin theo vehicle_id của Gara. Boy phố KHÔNG đội mũ bảo hiểm,
+## nên "helmet_id" cũ giờ là màu tóc (giữ nguyên id để không mất đồ đã mua).
+
+const MODEL_DIR := "res://assets/models/riders/%s.glb"
+const SKINS := {&"starter_bike": "bike_hacma", &"street_neon": "bike_tiachop", &"turbo_red": "bike_hovang"}
+## id không có trong bảng = giữ tóc vàng gốc của model
+const HAIR_COLORS := {&"visor_cyan": Color(0.04, 0.75, 0.92, 1.0), &"rider_pro": Color(0.93, 0.95, 1.0, 1.0)}
 
 const FRONT_WHEEL_RADIUS_M: float = 0.29
 const REAR_WHEEL_RADIUS_M: float = 0.30
@@ -8,57 +13,95 @@ const MAX_FORK_STEER_RAD: float = 0.28
 const NORMAL_TAILLIGHT_ENERGY: float = 3.2
 const BRAKE_TAILLIGHT_ENERGY: float = 7.5
 
-@onready var _front_wheel: Node3D = $FrontForkAssembly/FrontWheel
-@onready var _rear_wheel: Node3D = $Chassis/RearWheel
-@onready var _front_fork: Node3D = $FrontForkAssembly
-@onready var _taillight_mesh: MeshInstance3D = $Chassis/Taillight
-@onready var _headlight_beam: MeshInstance3D = $FrontForkAssembly/HeadlightBeam
-@onready var _body_main: MeshInstance3D = $Chassis/BodyMain
-@onready var _body_wing: MeshInstance3D = $Chassis/BodyWing
-@onready var _tail_fairing: MeshInstance3D = $Chassis/TailFairing
-@onready var _helmet: MeshInstance3D = $Rider/Helmet
-@onready var _helmet_stripe: MeshInstance3D = $Rider/HelmetStripe
-@onready var _visor: MeshInstance3D = $Rider/Visor
+var skin: StringName = &""
 
-var _taillight_material: StandardMaterial3D = null
-
-
-func _use_model() -> void:
-	var m := Models.spawn(self, "bike")
-	if m == null:
-		return
-	var beam := _headlight_beam
-	var beam_t := global_transform.affine_inverse() * beam.global_transform
-	beam.get_parent().remove_child(beam)
-	for id in ["Chassis", "FrontForkAssembly", "Rider"]:
-		var old := get_node(id)
-		remove_child(old)
-		old.free()
-		var part := m.find_child(id, true, false) as Node3D
-		part.owner = null
-		part.reparent(self, true)
-	m.free()
-	_front_fork = get_node("FrontForkAssembly") as Node3D
-	_front_wheel = get_node("FrontForkAssembly/FrontWheel") as Node3D
-	_rear_wheel = get_node("Chassis/RearWheel") as Node3D
-	_front_fork.add_child(beam)
-	beam.global_transform = global_transform * beam_t
-	_taillight_mesh = get_node("Chassis/Taillight") as MeshInstance3D
-	_body_main = get_node("Chassis/BodyMain") as MeshInstance3D
-	_body_wing = get_node("Chassis/BodyWing") as MeshInstance3D
-	_tail_fairing = get_node("Chassis/TailFairing") as MeshInstance3D
-	_helmet = get_node("Rider/Helmet") as MeshInstance3D
-	_helmet_stripe = get_node("Rider/HelmetStripe") as MeshInstance3D
-	_visor = get_node("Rider/Visor") as MeshInstance3D
+var _wanted_skin: StringName = &"starter_bike"
+var _chassis: Node3D
+var _front_fork: Node3D
+var _front_wheel: Node3D
+var _rear_wheel: Node3D
+var _taillight_material: StandardMaterial3D
+var _headlight_beam: MeshInstance3D
+var _hair: MeshInstance3D
 
 
 func _ready() -> void:
-	_use_model()
-	if _taillight_mesh != null:
-		var mat := _taillight_mesh.get_active_material(0)
-		if mat is StandardMaterial3D:
-			_taillight_material = mat.duplicate() as StandardMaterial3D
-			_taillight_mesh.set_surface_override_material(0, _taillight_material)
+	set_process(false)
+	_headlight_beam = get_node_or_null("FrontForkAssembly/HeadlightBeam") as MeshInstance3D
+	var beam_xform := Transform3D.IDENTITY
+	if _headlight_beam:
+		beam_xform = global_transform.affine_inverse() * _headlight_beam.global_transform
+		_headlight_beam.get_parent().remove_child(_headlight_beam)
+		_headlight_beam.owner = null
+	# Bỏ khối giữ chỗ trong motorcycle.tscn.
+	for id in ["Chassis", "FrontForkAssembly", "Rider"]:
+		var old := get_node_or_null(id)
+		if old:
+			remove_child(old)
+			old.free()
+	_chassis = _container("Chassis", Vector3.ZERO)
+	_front_fork = _container("FrontForkAssembly", Vector3(0.0, 0.0, -0.55))
+	if _headlight_beam:
+		_front_fork.add_child(_headlight_beam)
+		_headlight_beam.transform = _front_fork.transform.affine_inverse() * beam_xform
+	_add_rider()
+	_build_bike(_wanted_skin)
+
+
+func _process(_delta: float) -> void:
+	_try_swap()
+
+
+func _container(node_name: String, at: Vector3) -> Node3D:
+	var node := Node3D.new()
+	node.name = node_name
+	node.position = at
+	add_child(node)
+	return node
+
+
+func _load_model(id: String) -> Node3D:
+	return (load(MODEL_DIR % id) as PackedScene).instantiate() as Node3D
+
+
+func _add_rider() -> void:
+	var model := _load_model("boy")
+	var rider := model.find_child("Rider", true, false) as Node3D
+	rider.get_parent().remove_child(rider)
+	rider.owner = null
+	add_child(rider)
+	model.free()
+	_hair = rider.find_child("Hair", true, false) as MeshInstance3D
+
+
+# Chassis và FrontForkAssembly giữ nguyên, chỉ thay các mesh bên trong.
+func _build_bike(id: StringName) -> void:
+	var model := _load_model(SKINS[id])
+	for target: Node3D in [_chassis, _front_fork]:
+		for old in target.get_children():
+			if old != _headlight_beam:
+				target.remove_child(old)
+				old.free()
+		var source := model.find_child(String(target.name), true, false)
+		for part in source.get_children():
+			source.remove_child(part)
+			part.owner = null
+			target.add_child(part)
+	model.free()
+	_front_wheel = _front_fork.get_node("FrontWheel") as Node3D
+	_rear_wheel = _chassis.get_node("RearWheel") as Node3D
+	var taillight := _chassis.get_node("Taillight") as MeshInstance3D
+	_taillight_material = taillight.get_active_material(0).duplicate() as StandardMaterial3D
+	_taillight_material.emission_energy_multiplier = NORMAL_TAILLIGHT_ENERGY
+	taillight.set_surface_override_material(0, _taillight_material)
+	skin = id
+
+
+# Đang ngã (bánh bị tách khỏi xe) thì đợi lắp lại rồi mới đổi skin.
+func _try_swap() -> void:
+	if _wanted_skin != skin and _front_wheel.get_parent() == _front_fork and _rear_wheel.get_parent() == _chassis:
+		_build_bike(_wanted_skin)
+	set_process(_wanted_skin != skin)
 
 
 func spin_wheels(distance_delta_m: float) -> void:
@@ -86,35 +129,22 @@ func set_headlight_enabled(enabled: bool) -> void:
 
 
 func set_cosmetic_ids(vehicle_id: StringName, helmet_id: StringName) -> void:
-	var body_color := Color(0.91, 0.24, 0.18, 1.0)
-	match vehicle_id:
-		&"street_neon":
-			body_color = Color(0.04, 0.72, 0.84, 1.0)
-		&"turbo_red":
-			body_color = Color(0.98, 0.18, 0.07, 1.0)
-	_set_mesh_color(_body_main, body_color)
-	_set_mesh_color(_body_wing, body_color.lightened(0.08))
-	_set_mesh_color(_tail_fairing, body_color.darkened(0.08))
-
-	var helmet_color := Color(0.95, 0.76, 0.18, 1.0)
-	var visor_color := Color(0.08, 0.11, 0.16, 1.0)
-	match helmet_id:
-		&"visor_cyan":
-			visor_color = Color(0.04, 0.75, 0.92, 1.0)
-		&"rider_pro":
-			helmet_color = Color(0.13, 0.18, 0.24, 1.0)
-			visor_color = Color(0.18, 0.32, 0.43, 1.0)
-	_set_mesh_color(_helmet, helmet_color)
-	_set_mesh_color(_helmet_stripe, helmet_color.lightened(0.2))
-	_set_mesh_color(_visor, visor_color)
+	_wanted_skin = vehicle_id if SKINS.has(vehicle_id) else &"starter_bike"
+	if _front_wheel != null:
+		_try_swap()
+	_apply_hair(helmet_id)
 
 
-func _set_mesh_color(mesh_instance: MeshInstance3D, color: Color) -> void:
-	if mesh_instance == null:
+func _apply_hair(id: StringName) -> void:
+	if _hair == null:
 		return
-	var material: Material = mesh_instance.get_active_material(0)
-	if not material is StandardMaterial3D:
-		return
-	var color_material := (material as StandardMaterial3D).duplicate() as StandardMaterial3D
-	color_material.albedo_color = color
-	mesh_instance.set_surface_override_material(0, color_material)
+	for i in _hair.mesh.get_surface_count():
+		var base := _hair.mesh.surface_get_material(i) as StandardMaterial3D
+		if base == null or base.resource_name != "hair":  # giữ phần tóc cạo tối màu
+			continue
+		var tinted: StandardMaterial3D = null
+		if HAIR_COLORS.has(id):
+			tinted = base.duplicate() as StandardMaterial3D
+			tinted.albedo_color = HAIR_COLORS[id]
+			tinted.emission = HAIR_COLORS[id] * 0.3
+		_hair.set_surface_override_material(i, tinted)

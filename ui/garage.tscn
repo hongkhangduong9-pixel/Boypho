@@ -172,7 +172,7 @@ theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_pressed")
-text = "NÓN BẢO HIỂM"
+text = "KIỂU TÓC"
 
 [node name="ItemsScroll" type="ScrollContainer" parent="SafeRoot"]
 layout_mode = 1

@@ -33,6 +33,13 @@ func _ready() -> void:
 				c.visible = false
 		_front_wheel = model.find_child("FrontWheel", true, false) as Node3D
 		_rear_wheel = model.find_child("RearWheel", true, false) as Node3D
+		var red := model.find_child("BeaconRed", true, false) as MeshInstance3D
+		if red != null:  # model có đèn riêng gắn trên xe: bỏ giàn đèn khối cũ
+			($Lightbar as Node3D).visible = false
+			_beacon_red = red
+			_beacon_blue = model.find_child("BeaconBlue", true, false) as MeshInstance3D
+			_beacon_red_halo = model.find_child("RedHalo", true, false) as MeshInstance3D
+			_beacon_blue_halo = model.find_child("BlueHalo", true, false) as MeshInstance3D
 	if _beacon_red != null:
 		var rm: Material = _beacon_red.get_active_material(0)
 		if rm is StandardMaterial3D:

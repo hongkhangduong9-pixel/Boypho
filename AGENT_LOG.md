@@ -1,5 +1,11 @@
 # AGENT LOG (mới nhất ở trên)
 Nhánh mới nhất: `task/M11-juice`. CHƯA lần nào chạy trong Godot (M8–M11 do Claude viết, môi trường không có Godot).
+## M20 — model mới: 3 xe skin, CSGT, boy phố (Claude)
+- `assets/models/riders/`: `bike_hacma` (xe số đen bạc), `bike_tiachop` (xanh), `bike_hovang` (đen vàng), `boy.glb` (KHÔNG mũ bảo hiểm), `boy_ragdoll.glb`; `assets/models/police_bike.glb` thay mới (mô tô trắng + anh CSGT). Thiết kế riêng, không dùng mẫu/logo hãng. Nguồn dựng: `riders/src/`.
+- Gara: "Nón bảo hiểm" đổi thành "Kiểu tóc" (giữ id cũ, không mất đồ đã mua). Đổi xe lúc vừa ngã sẽ áp dụng khi chơi lại.
+- Ngã: văng kính (thay cho mũ); ragdoll dùng thân model. CSGT chạy lệch phải (`POLICE_SIDE_M` trong `core/game_root.gd`) để không che xe.
+- Đã chạy Godot 4.8 (Linux): test headless + chụp hình, cả chế độ an toàn Android. CHƯA đo FPS/chạy trên máy thật. `m7_headless_qa` lỗi parse từ trước, chưa sửa. `bike.glb` cũ không còn dùng.
+
 ## M19 — 2 sự kiện, coin mạng
 - Sửa mất người lái sau khi chơi lại. Ngã tư (vuốt lên), xe tải chắn (vuốt xuống), coin +1 mạng, chó/xe/cành di chuyển, bỏ xe buff (test cũ về xe buff có thể fail). Mới kiểm tra cú pháp, CHƯA chơi thử.
 

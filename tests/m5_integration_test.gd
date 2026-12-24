@@ -58,15 +58,17 @@ func _run() -> void:
 	var selected: Dictionary = snapshot.get("selected", {})
 	_check(StringName(selected.get(&"vehicle", &"")) == &"street_neon", "garage selection persists")
 	_check(garage.get_wallet_balance() == 50, "garage refreshes wallet after purchase")
-	var body_main: MeshInstance3D = game_root.get_node("PlayerController/VisualPivot/MotorcycleVisual/Chassis/BodyMain") as MeshInstance3D
-	var body_material: StandardMaterial3D = body_main.get_active_material(0) as StandardMaterial3D
-	_check(body_material != null and body_material.albedo_color == Color(0.04, 0.72, 0.84, 1.0), "selected bike changes fairing color in gameplay")
+	var visual: Node3D = game_root.get_node("PlayerController/VisualPivot/MotorcycleVisual") as Node3D
+	_check(StringName(visual.get("skin")) == &"street_neon", "selected bike changes model in gameplay")
 	profile.call("add_coins", 100)
 	game_root.call("_on_purchase_requested", &"helmet", &"visor_cyan", 80)
 	game_root.call("_on_select_requested", &"helmet", &"visor_cyan")
-	var visor: MeshInstance3D = game_root.get_node("PlayerController/VisualPivot/MotorcycleVisual/Rider/Visor") as MeshInstance3D
-	var visor_material: StandardMaterial3D = visor.get_active_material(0) as StandardMaterial3D
-	_check(visor_material != null and visor_material.albedo_color == Color(0.04, 0.75, 0.92, 1.0), "selected helmet changes visor color in gameplay")
+	var hair: MeshInstance3D = visual.get_node("Rider/Head/Hair") as MeshInstance3D
+	var tinted := false
+	for i in hair.mesh.get_surface_count():
+		var hair_material := hair.get_active_material(i) as StandardMaterial3D
+		tinted = tinted or (hair_material != null and hair_material.albedo_color == Color(0.04, 0.75, 0.92, 1.0))
+	_check(tinted, "selected hair color applies in gameplay")
 
 	game_root.call("_on_setting_changed", &"steer_sensitivity", 1.25)
 	game_root.call("_on_setting_changed", &"high_graphics", false)

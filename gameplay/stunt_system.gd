@@ -253,13 +253,8 @@ func start_death() -> void:
 	for wheel_name in ["FrontWheel", "RearWheel"]:
 		_detach(pivot.find_child(wheel_name, true, false), Vector3(randf_range(-5, 5), randf_range(4, 7), -f * 0.6), Vector3(-18, 0, randf_range(-3, 3)))
 	if rider:
-		var helmet := rider.find_child("Helmet", true, false)
-		for part_name in ["HelmetStripe", "Visor"]:
-			var part := rider.find_child(part_name, true, false) as Node3D
-			if part and helmet:
-				homes.append([part, part.get_parent(), part.transform])
-				part.reparent(helmet, true)
-		_detach(helmet, Vector3(randf_range(-4, 4), 9, -f * 0.55), Vector3(8, 9, 3))
+		# Boy phố không đội mũ: cú ngã làm văng cặp kính.
+		_detach(rider.find_child("Glasses", true, false) as Node3D, Vector3(randf_range(-4, 4), 9, -f * 0.55), Vector3(8, 9, 3))
 		rider.reparent(self, true)
 		bodies.append(_body(rider, Vector3(side, 8.0 + f * 0.08, -f * 0.5), Vector3(-9, randf_range(-3, 3), randf_range(-3, 3))))
 	bodies.append(_body(pivot, Vector3([-5.0, 5.0].pick_random(), 5.0, f * 0.12), Vector3(-5, randf_range(-3, 3), randf_range(4, 7))))
